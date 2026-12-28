@@ -565,6 +565,12 @@
         <div id="kpiCombinedFoodVal" class="kpi-val" style="color: var(--gold);">0 Food</div>
         <div id="kpiCombinedFoodSub" class="kpi-sub">0 Nut. total</div>
       </div>
+
+      <div class="kpi-card">
+        <div class="kpi-label">Total Journals Needed</div>
+        <div id="kpiCombinedJournalsVal" class="kpi-val" style="color: var(--gold);">0 Journals</div>
+        <div id="kpiCombinedJournalsSub" class="kpi-sub">0.0 exact across shown crafts</div>
+      </div>
     </div>
 
     <div id="savedCraftsList"></div>
@@ -738,6 +744,9 @@
 
         const baseFamePerCraft = C.calculateJournalMetrics({ item, tier: craft.tier, enchantment: effEnch }).famePerCraft;
         const gainedFamePerCraft = Math.round(baseFamePerCraft * (craft.hasPremium ? 1.5 : 1));
+        const jIds = C.getJournalItemIds(item.category, craft.tier);
+        const shortJournal = jIds.journalName.replace(/\s+Journal$/, '');
+        const journalsWhole = craft.useJournals ? Math.ceil(sim.journalsFilled) : 0;
 
         setPill('.pill-profit', `${isProf ? '+' : ''}${Math.round(sim.netProfit).toLocaleString()} s`, isProf ? 'text-pos' : 'text-neg');
         setPill('.pill-roi', `${sim.profitMargin.toFixed(1)}%`, isProf ? 'text-pos' : 'text-neg');
@@ -747,6 +756,7 @@
         setPill('.pill-sfp', craft.useFocus && sim.silverPerFocus !== null ? `${sim.silverPerFocus.toFixed(1)}` : 'Off');
         setPill('.pill-fame', `${gainedFamePerCraft.toLocaleString()}`);
         setPill('.pill-food', `${sfm.foodNeeded.toLocaleString()} ${shortFood}`);
+        setPill('.pill-journals', craft.useJournals ? `${journalsWhole.toLocaleString()} T${craft.tier} ${shortJournal}` : 'Off');
 
         // Update mini KPI strip inside editor if open
         const miniProfit = cardEl.querySelector('.mini-profit');
@@ -760,6 +770,9 @@
           cardEl.querySelector('.mini-fame').innerText = `${gainedFame.toLocaleString()} / craft`;
           cardEl.querySelector('.mini-station-food').innerText =
             `${sfm.foodNeeded.toLocaleString()} ${shortFood} (${Math.round(sfm.totalNutritionNeeded).toLocaleString()} Nut.)`;
+          cardEl.querySelector('.mini-journals').innerText = craft.useJournals
+            ? `${journalsWhole.toLocaleString()} (${sim.journalsFilled.toFixed(1)} exact) T${craft.tier} ${shortJournal}`
+            : 'Journals Off';
           cardEl.querySelector('.mini-station-fee').innerText =
             `${Math.round(sim.totalStationFee).toLocaleString()} s fee${craft.feedStation ? ` + ${Math.round(sim.stationFeedCost).toLocaleString()} s food` : ''}`;
           const evBadge = cardEl.querySelector('.mini-ev-sell');
@@ -778,6 +791,9 @@
         let totalFoodCount = 0;
         let totalNutrition = 0;
         const foodByName = new Map();
+        let totalJournalsWhole = 0;
+        let totalJournalsExact = 0;
+        const journalsByType = new Map();
 
         filtered.forEach(entry => {
           totalProfit += entry.sim.netProfit;
@@ -789,6 +805,14 @@
             totalNutrition += sfm.totalNutritionNeeded;
             const shortName = sfm.food.name.replace(/^T\d+\s+/, '');
             foodByName.set(shortName, (foodByName.get(shortName) || 0) + sfm.foodNeeded);
+          }
+          if (entry.craft.useJournals && entry.sim.journalsFilled > 0) {
+            const jWhole = Math.ceil(entry.sim.journalsFilled);
+            totalJournalsWhole += jWhole;
+            totalJournalsExact += entry.sim.journalsFilled;
+            const jIds = C.getJournalItemIds(entry.item.category, entry.craft.tier);
+            const jLabel = `T${entry.craft.tier} ${jIds.journalName.replace(/\s+Journal$/, '')}`;
+            journalsByType.set(jLabel, (journalsByType.get(jLabel) || 0) + jWhole);
           }
         });
 
@@ -809,6 +833,12 @@
         document.getElementById('kpiCombinedFoodSub').innerText = foodParts.length > 0
           ? `${foodParts.join(' · ')} (${Math.round(totalNutrition).toLocaleString()} Nut.)`
           : '0 Nut. total';
+
+        document.getElementById('kpiCombinedJournalsVal').innerText = `${totalJournalsWhole.toLocaleString()} Journals`;
+        const jParts = Array.from(journalsByType.entries()).map(([name, cnt]) => `${cnt.toLocaleString()} ${name}`);
+        document.getElementById('kpiCombinedJournalsSub').innerText = jParts.length > 0
+          ? `${jParts.join(' · ')} (${totalJournalsExact.toFixed(1)} exact)`
+          : '0.0 exact across shown crafts';
       }
 
       function getFilteredSortedCrafts() {
@@ -1043,6 +1073,10 @@
               <div class="stat-pill-val mini-station-food" style="color: var(--gold);">0</div>
             </div>
             <div class="stat-pill">
+              <div class="stat-pill-label">Journals Needed</div>
+              <div class="stat-pill-val mini-journals" style="color: var(--gold);">0</div>
+            </div>
+            <div class="stat-pill">
               <div class="stat-pill-label">Station Costs</div>
               <div class="stat-pill-val mini-station-fee" style="color: var(--accent);">0</div>
             </div>
@@ -1204,6 +1238,10 @@
               <div class="stat-pill">
                 <div class="stat-pill-label">Station Food</div>
                 <div class="stat-pill-val pill-food" style="color: var(--gold);">0</div>
+              </div>
+              <div class="stat-pill">
+                <div class="stat-pill-label">Journals Needed</div>
+                <div class="stat-pill-val pill-journals" style="color: var(--gold);">0</div>
               </div>
             </div>
 
