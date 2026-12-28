@@ -8,6 +8,7 @@
   <script src="albion_crafting_rules.js?v=20261228-2"></script>
   <script src="albion_api.js?v=20261119-2"></script>
   <script src="albion_price_store.js?v=20261120-3"></script>
+  <script src="albion_theme.js?v=20261228-1"></script>
   <style>
     :root {
       --bg: #000000;
@@ -92,10 +93,15 @@
       height: 54px;
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      padding: 0 12px;
+      justify-content: center;
+      padding: 0;
       border-bottom: 1px solid var(--border-subtle);
       flex-shrink: 0;
+    }
+
+    .left-sidebar.expanded .sidebar-header {
+      justify-content: space-between;
+      padding: 0 12px;
     }
 
     .sidebar-title {
@@ -105,15 +111,11 @@
       letter-spacing: 0.06em;
       color: var(--accent);
       white-space: nowrap;
-      opacity: 0;
-      width: 0;
-      overflow: hidden;
-      transition: opacity 0.15s;
+      display: none;
     }
 
     .left-sidebar.expanded .sidebar-title {
-      opacity: 1;
-      width: auto;
+      display: block;
     }
 
     .sidebar-toggle-btn {
@@ -146,8 +148,9 @@
     .sidebar-link {
       display: flex;
       align-items: center;
-      gap: 12px;
-      padding: 10px 11px;
+      justify-content: center;
+      gap: 0;
+      padding: 10px 0;
       border-radius: 9px;
       color: var(--text-muted);
       text-decoration: none;
@@ -156,6 +159,11 @@
       border: 1px solid transparent;
       white-space: nowrap;
       transition: all 0.12s;
+    }
+    .left-sidebar.expanded .sidebar-link {
+      justify-content: flex-start;
+      gap: 12px;
+      padding: 10px 11px;
     }
     .sidebar-link:hover {
       background: var(--surface-hover);
@@ -170,17 +178,19 @@
 
     .sidebar-link-icon {
       font-size: 18px;
-      width: 20px;
-      text-align: center;
+      width: 24px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
       flex-shrink: 0;
     }
 
     .sidebar-link-label {
-      opacity: 0;
-      transition: opacity 0.15s;
+      display: none;
     }
     .left-sidebar.expanded .sidebar-link-label {
-      opacity: 1;
+      display: inline;
     }
 
     /* Main Content Area stretched from Side Menu to Right Edge */
@@ -568,39 +578,23 @@
     .age-aging { color: var(--warning); border-color: var(--warning); }
     .age-stale { color: var(--danger); border-color: var(--danger); }
 
-    /* KPI Grid (2x3 primary formation + full-width Station Food bar) */
+    /* KPI Grid (1x7 vertical centered stack in sticky right column) */
     .kpi-grid {
       display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 12px;
-    }
-    @media (max-width: 760px) {
-      .kpi-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-      }
-    }
-    @media (max-width: 480px) {
-      .kpi-grid {
-        grid-template-columns: 1fr;
-      }
-    }
-    .kpi-card-wide {
-      grid-column: 1 / -1;
-      flex-direction: row !important;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 10px;
+      grid-template-columns: 1fr;
+      gap: 8px;
     }
 
     .kpi-card {
       background: var(--surface);
       border: 1.5px solid var(--border);
       border-radius: 12px;
-      padding: 14px 16px;
+      padding: 10px 12px;
       display: flex;
       flex-direction: column;
-      justify-content: space-between;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
     }
 
     .kpi-label {
@@ -609,11 +603,11 @@
       letter-spacing: 0.6px;
       font-weight: 700;
       color: var(--text-muted);
-      margin-bottom: 6px;
+      margin-bottom: 4px;
     }
 
     .kpi-val {
-      font-size: 20px;
+      font-size: 17px;
       font-weight: 800;
       font-family: monospace;
       line-height: 1.2;
@@ -622,7 +616,7 @@
     .kpi-sub {
       font-size: 11px;
       color: var(--text-muted);
-      margin-top: 6px;
+      margin-top: 4px;
       font-family: monospace;
     }
 
@@ -753,12 +747,15 @@
     }
     .btn-secondary:hover { background: var(--surface-hover); border-color: var(--border); }
 
-    /* Side Item Prices Panel */
+    /* Side Item Prices & Sticky KPI Column */
     .side-price-column {
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 10px;
       height: fit-content;
+      max-height: calc(100vh - 126px);
+      overflow-y: auto;
+      padding-right: 2px;
       position: sticky;
       top: 118px;
     }
@@ -1335,63 +1332,6 @@
           </div>
         </section>
 
-        <!-- KPI Metrics Strip -->
-        <div class="kpi-grid">
-          <div class="kpi-card">
-            <div class="kpi-label">Total Net Profit</div>
-            <div id="netProfitVal" class="kpi-val text-pos">+0 Silver</div>
-            <div id="profitMarginSub" class="kpi-sub">0.0% ROI · 0 / craft</div>
-          </div>
-
-          <div class="kpi-card">
-            <div class="kpi-label">Silver / Focus (S/FP)</div>
-            <div id="silverFocusVal" class="kpi-val" style="color: var(--cyan);" data-tooltip="Net Profit divided by Total Focus Points consumed">
-              0 S/FP
-            </div>
-            <div id="focusRatingSub" class="kpi-sub">Spent 0 FP</div>
-          </div>
-
-          <div class="kpi-card">
-            <div class="kpi-label">Total Crafted Output</div>
-            <div id="outputVal" class="kpi-val" style="color: var(--gold);">0 Crafted</div>
-            <div id="leftoverSub" class="kpi-sub">Leftover Mats: 0</div>
-          </div>
-
-          <div class="kpi-card">
-            <div class="kpi-label">Break-Even Sell Price</div>
-            <div id="breakEvenVal" class="kpi-val" style="color: var(--purple);" data-tooltip="Minimum unit sell price required to cover net material cost, artifacts, station fee, and sales tax">
-              0 Silver
-            </div>
-            <div class="kpi-sub">Minimum unit price to break even</div>
-          </div>
-
-          <div class="kpi-card">
-            <div class="kpi-label">Crafted Cost / Unit</div>
-            <div id="unitCraftCostVal" class="kpi-val" style="color: var(--accent);" data-tooltip="Exact net crafting cost per finished item (materials + artifact + station + buy fees minus journal profit and leftover materials)">
-              0 Silver
-            </div>
-            <div id="unitCraftCostSub" class="kpi-sub">vs 0 Market</div>
-          </div>
-
-          <div class="kpi-card">
-            <div class="kpi-label">Fame Gained / Craft</div>
-            <div id="famePerCraftVal" class="kpi-val" style="color: #93c5fd;" data-tooltip="Destiny Board Crafting Fame gained per item (Base Fame × 1.5 when Premium is ON; Journals always fill from Base Fame)">
-              0 Fame
-            </div>
-            <div id="fameTotalSub" class="kpi-sub">Total: 0 Fame</div>
-          </div>
-
-          <div class="kpi-card kpi-card-wide">
-            <div>
-              <div class="kpi-label" style="margin-bottom: 2px;">Station Food Needed</div>
-              <div id="stationFoodNeededVal" class="kpi-val" style="color: var(--gold);" data-tooltip="Amount of station food required to supply the total crafting nutrition for this batch (Favorite station food gives 2× nutrition)">
-                0 Food
-              </div>
-            </div>
-            <div id="stationFoodNeededSub" class="kpi-sub" style="margin-top: 0;">0 Nut. required</div>
-          </div>
-        </div>
-
         <!-- Quality Roll Chances Card -->
         <section class="card">
           <div class="card-header">
@@ -1481,8 +1421,63 @@
 
       </div>
 
-      <!-- Right Column: Item Prices Side Window + Save Craft -->
+      <!-- Right Column: Sticky 1x7 Crafting KPIs + Item Prices + Save Craft -->
       <div id="priceMatrixColumn" class="side-price-column">
+        <!-- 1x7 Crafting KPI Stack -->
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-label">Total Net Profit</div>
+            <div id="netProfitVal" class="kpi-val text-pos">+0 Silver</div>
+            <div id="profitMarginSub" class="kpi-sub">0.0% ROI · 0 / craft</div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-label">Silver / Focus (S/FP)</div>
+            <div id="silverFocusVal" class="kpi-val" style="color: var(--cyan);" data-tooltip="Net Profit divided by Total Focus Points consumed">
+              0 S/FP
+            </div>
+            <div id="focusRatingSub" class="kpi-sub">Spent 0 FP</div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-label">Total Crafted Output</div>
+            <div id="outputVal" class="kpi-val" style="color: var(--gold);">0 Crafted</div>
+            <div id="leftoverSub" class="kpi-sub">Leftover Mats: 0</div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-label">Break-Even Sell Price</div>
+            <div id="breakEvenVal" class="kpi-val" style="color: var(--purple);" data-tooltip="Minimum unit sell price required to cover net material cost, artifacts, station fee, and sales tax">
+              0 Silver
+            </div>
+            <div class="kpi-sub">Minimum unit price to break even</div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-label">Crafted Cost / Unit</div>
+            <div id="unitCraftCostVal" class="kpi-val" style="color: var(--accent);" data-tooltip="Exact net crafting cost per finished item (materials + artifact + station + buy fees minus journal profit and leftover materials)">
+              0 Silver
+            </div>
+            <div id="unitCraftCostSub" class="kpi-sub">vs 0 Market</div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-label">Fame Gained / Craft</div>
+            <div id="famePerCraftVal" class="kpi-val" style="color: #93c5fd;" data-tooltip="Destiny Board Crafting Fame gained per item (Base Fame × 1.5 when Premium is ON; Journals always fill from Base Fame)">
+              0 Fame
+            </div>
+            <div id="fameTotalSub" class="kpi-sub">Total: 0 Fame</div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-label">Station Food Needed</div>
+            <div id="stationFoodNeededVal" class="kpi-val" style="color: var(--gold);" data-tooltip="Amount of station food required to supply the total crafting nutrition for this batch (Favorite station food gives 2× nutrition)">
+              0 Food
+            </div>
+            <div id="stationFoodNeededSub" class="kpi-sub">0 Nut. required</div>
+          </div>
+        </div>
+
         <aside id="priceMatrixSidebar" class="side-price-panel">
           <div class="card-header" style="margin-bottom: 10px; padding-bottom: 8px;">
             <div>

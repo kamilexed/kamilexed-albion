@@ -8,6 +8,7 @@
   <script src="albion_farming_rules.js?v=20261119-2"></script>
   <script src="albion_api.js?v=20261119-2"></script>
   <script src="albion_price_store.js?v=20261120-3"></script>
+  <script src="albion_theme.js?v=20261228-1"></script>
   <style>
     :root {
       --bg: #000000;
@@ -88,10 +89,15 @@
       height: 54px;
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      padding: 0 12px;
+      justify-content: center;
+      padding: 0;
       border-bottom: 1px solid var(--border-subtle);
       flex-shrink: 0;
+    }
+
+    .left-sidebar.expanded .sidebar-header {
+      justify-content: space-between;
+      padding: 0 12px;
     }
 
     .sidebar-title {
@@ -101,15 +107,11 @@
       letter-spacing: 0.06em;
       color: var(--accent);
       white-space: nowrap;
-      opacity: 0;
-      width: 0;
-      overflow: hidden;
-      transition: opacity 0.15s;
+      display: none;
     }
 
     .left-sidebar.expanded .sidebar-title {
-      opacity: 1;
-      width: auto;
+      display: block;
     }
 
     .sidebar-toggle-btn {
@@ -142,8 +144,9 @@
     .sidebar-link {
       display: flex;
       align-items: center;
-      gap: 12px;
-      padding: 10px 11px;
+      justify-content: center;
+      gap: 0;
+      padding: 10px 0;
       border-radius: 9px;
       color: var(--text-muted);
       text-decoration: none;
@@ -152,6 +155,11 @@
       border: 1px solid transparent;
       white-space: nowrap;
       transition: all 0.12s;
+    }
+    .left-sidebar.expanded .sidebar-link {
+      justify-content: flex-start;
+      gap: 12px;
+      padding: 10px 11px;
     }
     .sidebar-link:hover {
       background: var(--surface-hover);
@@ -166,17 +174,19 @@
 
     .sidebar-link-icon {
       font-size: 18px;
-      width: 20px;
-      text-align: center;
+      width: 24px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
       flex-shrink: 0;
     }
 
     .sidebar-link-label {
-      opacity: 0;
-      transition: opacity 0.15s;
+      display: none;
     }
     .left-sidebar.expanded .sidebar-link-label {
-      opacity: 1;
+      display: inline;
     }
 
     /* Main Content Area stretched from Side Menu to Right Edge */
