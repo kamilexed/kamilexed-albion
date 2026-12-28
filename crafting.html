@@ -71,135 +71,126 @@
     /* Full-Height Fixed Left Side Menu */
     .left-sidebar {
       position: fixed;
-      top: 12px;
-      left: 12px;
-      bottom: 12px;
-      width: 64px;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: 58px;
       z-index: 300;
       background: var(--surface);
-      border: 1.5px solid var(--border);
-      border-radius: 12px;
-      padding: 12px 8px;
+      border-right: 1.5px solid var(--border);
       display: flex;
       flex-direction: column;
-      transition: width 0.18s ease;
+      transition: width 0.2s ease;
       overflow: hidden;
     }
 
     .left-sidebar.expanded {
-      width: 200px;
-      padding: 12px 14px;
+      width: 196px;
     }
 
     .sidebar-header {
+      height: 54px;
       display: flex;
       align-items: center;
-      justify-content: center;
-      padding-bottom: 10px;
-      margin-bottom: 12px;
-      border-bottom: 1.5px solid var(--border);
-      min-height: 32px;
-    }
-
-    .left-sidebar.expanded .sidebar-header {
       justify-content: space-between;
+      padding: 0 12px;
+      border-bottom: 1px solid var(--border-subtle);
+      flex-shrink: 0;
     }
 
     .sidebar-title {
-      font-size: 11px;
+      font-size: 12px;
       font-weight: 800;
       text-transform: uppercase;
-      letter-spacing: 0.7px;
+      letter-spacing: 0.06em;
       color: var(--accent);
       white-space: nowrap;
-      display: none;
+      opacity: 0;
+      width: 0;
+      overflow: hidden;
+      transition: opacity 0.15s;
     }
 
     .left-sidebar.expanded .sidebar-title {
-      display: block;
+      opacity: 1;
+      width: auto;
     }
 
     .sidebar-toggle-btn {
-      background: var(--surface-well);
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      background: var(--surface-alt);
       border: 1px solid var(--border-subtle);
       color: var(--text);
-      width: 38px;
-      height: 28px;
-      border-radius: 6px;
       cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 13px;
-      font-weight: 700;
+      font-size: 16px;
       flex-shrink: 0;
     }
     .sidebar-toggle-btn:hover {
-      background: var(--surface-hover);
       border-color: var(--border);
+      color: var(--accent);
     }
 
     .sidebar-nav {
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 6px;
+      padding: 12px 8px;
+      flex: 1;
     }
 
     .sidebar-link {
       display: flex;
       align-items: center;
-      justify-content: center;
-      gap: 8px;
-      padding: 10px 6px;
-      border-radius: 8px;
-      text-decoration: none;
+      gap: 12px;
+      padding: 10px 11px;
+      border-radius: 9px;
       color: var(--text-muted);
-      background: var(--surface-well);
-      border: 1px solid var(--border-subtle);
+      text-decoration: none;
       font-size: 13px;
       font-weight: 700;
+      border: 1px solid transparent;
       white-space: nowrap;
-      overflow: hidden;
-      line-height: 1;
+      transition: all 0.12s;
     }
     .sidebar-link:hover {
       background: var(--surface-hover);
-      border-color: var(--border);
       color: var(--text);
     }
 
     .sidebar-link.active {
       background: var(--accent-active-bg);
+      color: var(--accent);
       border-color: var(--border);
-      color: var(--text);
     }
 
     .sidebar-link-icon {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 16px;
-      line-height: 1;
+      font-size: 18px;
+      width: 20px;
+      text-align: center;
       flex-shrink: 0;
     }
 
     .sidebar-link-label {
-      display: none;
-      line-height: 1;
+      opacity: 0;
+      transition: opacity 0.15s;
     }
     .left-sidebar.expanded .sidebar-link-label {
-      display: inline-flex;
-      align-items: center;
+      opacity: 1;
     }
 
     /* Main Content Area stretched from Side Menu to Right Edge */
     .main-shell {
-      margin-left: 88px;
-      padding: 0 12px 28px 4px;
-      transition: margin-left 0.18s ease;
+      margin-left: 58px;
+      padding: 0 16px 28px 16px;
+      transition: margin-left 0.2s ease;
     }
     body.sidebar-expanded .main-shell {
-      margin-left: 224px;
+      margin-left: 196px;
     }
 
     /* Sticky Top Island (Always 2 Button Rows Tall) */
@@ -577,11 +568,29 @@
     .age-aging { color: var(--warning); border-color: var(--warning); }
     .age-stale { color: var(--danger); border-color: var(--danger); }
 
-    /* KPI Grid */
+    /* KPI Grid (2x3 primary formation + full-width Station Food bar) */
     .kpi-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 12px;
+    }
+    @media (max-width: 760px) {
+      .kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+    @media (max-width: 480px) {
+      .kpi-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+    .kpi-card-wide {
+      grid-column: 1 / -1;
+      flex-direction: row !important;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
     }
 
     .kpi-card {
@@ -1372,12 +1381,14 @@
             <div id="fameTotalSub" class="kpi-sub">Total: 0 Fame</div>
           </div>
 
-          <div class="kpi-card">
-            <div class="kpi-label">Station Food Needed</div>
-            <div id="stationFoodNeededVal" class="kpi-val" style="color: var(--gold);" data-tooltip="Amount of station food required to supply the total crafting nutrition for this batch (Favorite station food gives 2× nutrition)">
-              0 Food
+          <div class="kpi-card kpi-card-wide">
+            <div>
+              <div class="kpi-label" style="margin-bottom: 2px;">Station Food Needed</div>
+              <div id="stationFoodNeededVal" class="kpi-val" style="color: var(--gold);" data-tooltip="Amount of station food required to supply the total crafting nutrition for this batch (Favorite station food gives 2× nutrition)">
+                0 Food
+              </div>
             </div>
-            <div id="stationFoodNeededSub" class="kpi-sub">0 Nut. required</div>
+            <div id="stationFoodNeededSub" class="kpi-sub" style="margin-top: 0;">0 Nut. required</div>
           </div>
         </div>
 
