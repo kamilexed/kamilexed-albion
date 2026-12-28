@@ -1,0 +1,1298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Albion Online — Saved Crafts</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📋</text></svg>">
+  <script src="albion_crafting_rules.js?v=20261228-2"></script>
+  <script src="albion_api.js?v=20261119-2"></script>
+  <style>
+    :root {
+      --bg: #000000;
+      --surface: #141312;
+      --surface-alt: #1c1a17;
+      --surface-well: #0c0b0a;
+      --surface-hover: #26221e;
+      --border: #d4751c;
+      --border-subtle: #383028;
+      --text: #f5f5f5;
+      --text-muted: #a8a29e;
+      --accent: #e07b1d;
+      --accent-active-bg: #3b2410;
+      --success: #22c55e;
+      --danger: #ef4444;
+      --warning: #eab308;
+      --cyan: #38bdf8;
+      --purple: #c084fc;
+      --gold: #f59e0b;
+      --sidebar-collapsed: 58px;
+      --sidebar-expanded: 196px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: var(--border) var(--surface-well);
+    }
+    ::-webkit-scrollbar { width: 10px; height: 10px; }
+    ::-webkit-scrollbar-track { background: var(--surface-well); border-left: 1px solid var(--border-subtle); }
+    ::-webkit-scrollbar-thumb {
+      background: #443322;
+      border-radius: 5px;
+      border: 2px solid var(--surface-well);
+    }
+    ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+    ::-webkit-scrollbar-corner { background: var(--surface-well); }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      min-height: 100vh;
+      padding-left: var(--sidebar-collapsed);
+      transition: padding-left 0.2s ease;
+    }
+
+    body.sidebar-expanded { padding-left: var(--sidebar-expanded); }
+
+    .tier-color-4 { color: #60a5fa !important; }
+    .tier-color-5 { color: #f87171 !important; }
+    .tier-color-6 { color: #fb923c !important; }
+    .tier-color-7 { color: #facc15 !important; }
+    .tier-color-8 { color: #ffffff !important; }
+
+    .ench-color-0 { color: var(--text-muted) !important; }
+    .ench-color-1 { color: #22c55e !important; }
+    .ench-color-2 { color: #3b82f6 !important; }
+    .ench-color-3 { color: #a855f7 !important; }
+    .ench-color-4 { color: #eab308 !important; }
+
+    .left-sidebar {
+      position: fixed;
+      top: 0; left: 0; bottom: 0;
+      width: var(--sidebar-collapsed);
+      background: var(--surface);
+      border-right: 1.5px solid var(--border);
+      z-index: 200;
+      display: flex;
+      flex-direction: column;
+      transition: width 0.2s ease;
+      overflow: hidden;
+    }
+    .left-sidebar.expanded { width: var(--sidebar-expanded); }
+
+    .sidebar-header {
+      height: 54px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+      border-bottom: 1px solid var(--border-subtle);
+      flex-shrink: 0;
+    }
+    .sidebar-title {
+      font-size: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--accent);
+      white-space: nowrap;
+      opacity: 0;
+      width: 0;
+      overflow: hidden;
+      transition: opacity 0.15s;
+    }
+    .left-sidebar.expanded .sidebar-title { opacity: 1; width: auto; }
+
+    .sidebar-toggle-btn {
+      width: 34px; height: 34px;
+      border-radius: 8px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border-subtle);
+      color: var(--text);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+    .sidebar-toggle-btn:hover { border-color: var(--border); color: var(--accent); }
+
+    .sidebar-nav {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 12px 8px;
+      flex: 1;
+    }
+
+    .sidebar-link {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 11px;
+      border-radius: 9px;
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 700;
+      border: 1px solid transparent;
+      white-space: nowrap;
+      transition: all 0.12s;
+    }
+    .sidebar-link:hover { background: var(--surface-hover); color: var(--text); }
+    .sidebar-link.active {
+      background: var(--accent-active-bg);
+      color: var(--accent);
+      border-color: var(--border);
+    }
+    .sidebar-link-icon { font-size: 18px; width: 20px; text-align: center; flex-shrink: 0; }
+    .sidebar-link-label { opacity: 0; transition: opacity 0.15s; }
+    .left-sidebar.expanded .sidebar-link-label { opacity: 1; }
+
+    .main-shell {
+      width: 100%;
+      padding: 0 20px 36px 20px;
+    }
+
+    .sticky-top-wrapper {
+      position: sticky;
+      top: 0;
+      z-index: 150;
+      padding-top: 10px;
+      padding-bottom: 12px;
+      background: var(--bg);
+    }
+
+    .top-island {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .top-island-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .controls-cluster {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .btn-toggle, .pill-select {
+      background: var(--surface-alt);
+      border: 1px solid var(--border-subtle);
+      color: var(--text);
+      padding: 6px 11px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+      transition: all 0.12s;
+      font-family: inherit;
+    }
+    .btn-toggle:hover, .pill-select:hover { background: var(--surface-hover); border-color: var(--border); }
+    .btn-toggle.active {
+      background: var(--accent-active-bg);
+      border-color: var(--border);
+      color: var(--text);
+    }
+    .pill-select { outline: none; }
+    .pill-select option { background: var(--surface); color: var(--text); }
+
+    .search-input {
+      background: var(--surface-well);
+      border: 1px solid var(--border-subtle);
+      color: var(--text);
+      padding: 6px 11px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      outline: none;
+      min-width: 220px;
+    }
+    .search-input:focus { border-color: var(--border); }
+
+    .btn-action {
+      background: var(--accent);
+      color: #000000;
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+    .btn-action:hover { background: #f08a24; }
+    .btn-action:disabled { opacity: 0.6; cursor: wait; }
+
+    .btn-secondary {
+      background: var(--surface-well);
+      color: var(--text);
+      border: 1px solid var(--border-subtle);
+    }
+    .btn-secondary:hover { background: var(--surface-hover); border-color: var(--border); }
+
+    .btn-danger {
+      background: var(--surface-well);
+      color: var(--danger);
+      border: 1px solid #5a1f1f;
+    }
+    .btn-danger:hover { background: #2c1212; border-color: var(--danger); }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .kpi-card {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+    .kpi-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+    .kpi-val {
+      font-size: 18px;
+      font-weight: 800;
+      font-family: monospace;
+      color: var(--text);
+    }
+    .kpi-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .text-pos { color: var(--success); }
+    .text-neg { color: var(--danger); }
+    .mono { font-family: monospace; }
+
+    .saved-craft-card {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      margin-bottom: 14px;
+      overflow: hidden;
+    }
+
+    .craft-summary-bar {
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      background: var(--surface);
+    }
+
+    .craft-identity {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 240px;
+    }
+
+    .craft-icon {
+      width: 44px;
+      height: 44px;
+      background: var(--surface-well);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      object-fit: contain;
+      padding: 2px;
+      flex-shrink: 0;
+    }
+
+    .craft-name-input {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 6px;
+      outline: none;
+      width: 240px;
+      max-width: 100%;
+    }
+    .craft-name-input:hover { border-color: var(--border-subtle); background: var(--surface-alt); }
+    .craft-name-input:focus { border-color: var(--border); background: var(--surface-well); }
+
+    .craft-meta {
+      font-size: 11px;
+      color: var(--text-muted);
+      padding-left: 6px;
+    }
+
+    .craft-pills {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .stat-pill {
+      background: var(--surface-well);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 5px 10px;
+      min-width: 96px;
+    }
+    .stat-pill-label {
+      font-size: 9px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+    .stat-pill-val {
+      font-size: 13px;
+      font-weight: 800;
+      font-family: monospace;
+    }
+
+    .craft-editor {
+      border-top: 1px solid var(--border-subtle);
+      background: var(--surface-alt);
+      padding: 14px 16px;
+    }
+
+    .editor-section-title {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--accent);
+      margin-bottom: 8px;
+      margin-top: 12px;
+    }
+    .editor-section-title:first-child { margin-top: 0; }
+
+    .editor-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .field-box {
+      background: var(--surface-well);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+    .field-label {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 5px;
+    }
+    .field-input {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border-subtle);
+      color: var(--text);
+      padding: 5px 8px;
+      border-radius: 6px;
+      font-family: monospace;
+      font-size: 12px;
+      font-weight: 700;
+      outline: none;
+    }
+    .field-input:focus { border-color: var(--border); }
+
+    .mini-kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .empty-state {
+      background: var(--surface);
+      border: 1.5px dashed var(--border-subtle);
+      border-radius: 12px;
+      padding: 40px 20px;
+      text-align: center;
+      color: var(--text-muted);
+    }
+  </style>
+</head>
+<body>
+
+  <aside id="leftSidebar" class="left-sidebar">
+    <div class="sidebar-header">
+      <span class="sidebar-title">Tools</span>
+      <button id="sidebarToggleBtn" class="sidebar-toggle-btn" type="button" title="Expand/Collapse Menu">
+        ☰
+      </button>
+    </div>
+    <nav class="sidebar-nav">
+      <a href="refining.html" class="sidebar-link" title="Refining Calculator">
+        <span class="sidebar-link-icon">🔨</span>
+        <span class="sidebar-link-label">Refining</span>
+      </a>
+      <a href="farming.html" class="sidebar-link" title="Farming Calculator">
+        <span class="sidebar-link-icon">🌱</span>
+        <span class="sidebar-link-label">Farming</span>
+      </a>
+      <a href="crafting.html" class="sidebar-link" title="Crafting Calculator">
+        <span class="sidebar-link-icon">⚔️</span>
+        <span class="sidebar-link-label">Crafting</span>
+      </a>
+      <a href="prices.html" class="sidebar-link" title="Global Item Prices">
+        <span class="sidebar-link-icon">💰</span>
+        <span class="sidebar-link-label">Prices</span>
+      </a>
+      <a href="saved_crafts.html" class="sidebar-link active" title="Saved Crafts">
+        <span class="sidebar-link-icon">📋</span>
+        <span class="sidebar-link-label">Saved Crafts</span>
+      </a>
+    </nav>
+  </aside>
+
+  <div class="main-shell">
+    <div class="sticky-top-wrapper">
+      <header class="top-island">
+        <div class="top-island-row">
+          <div class="controls-cluster">
+            <span style="font-size: 14px; font-weight: 800; color: var(--accent); letter-spacing: 0.04em;">📋 SAVED CRAFTS</span>
+            <span style="font-size: 11px; color: var(--text-muted);">Every craft is completely independent — editing here never changes the Crafting page.</span>
+          </div>
+
+          <div class="controls-cluster">
+            <a href="crafting.html" class="btn-action" style="text-decoration: none;">+ New from Crafting</a>
+            <button id="expandAllBtn" class="btn-action btn-secondary" type="button">Expand All</button>
+            <button id="collapseAllBtn" class="btn-action btn-secondary" type="button">Collapse All</button>
+            <button id="clearAllBtn" class="btn-action btn-danger" type="button">Clear All</button>
+          </div>
+        </div>
+
+        <div class="top-island-row">
+          <div class="controls-cluster">
+            <input type="text" id="searchInput" class="search-input" placeholder="Search saved crafts by name, item, city...">
+            <select id="sortSelect" class="pill-select" style="color: var(--gold);">
+              <option value="newest">Sort: Newest First</option>
+              <option value="netProfit">Sort: Net Profit (High → Low)</option>
+              <option value="roi">Sort: ROI %</option>
+              <option value="silverPerFocus">Sort: Silver / Focus</option>
+              <option value="cost">Sort: Production Cost</option>
+            </select>
+          </div>
+          <div id="savedCountLabel" style="font-size: 11px; color: var(--text-muted); font-family: monospace;">0 Saved Crafts</div>
+        </div>
+      </header>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">Saved Crafts</div>
+        <div id="kpiTotalCount" class="kpi-val" style="color: var(--accent);">0</div>
+        <div class="kpi-sub">Independent craft snapshots</div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-label">Combined Net Profit</div>
+        <div id="kpiCombinedProfit" class="kpi-val text-pos">+0 Silver</div>
+        <div id="kpiCombinedRoi" class="kpi-sub">0.0% Blended ROI</div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-label">Combined Capital Cost</div>
+        <div id="kpiCombinedCost" class="kpi-val" style="color: var(--gold);">0 Silver</div>
+        <div class="kpi-sub">Total production cost across shown crafts</div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-label">Combined Focus Needed</div>
+        <div id="kpiCombinedFocus" class="kpi-val" style="color: var(--cyan);">0 FP</div>
+        <div id="kpiCombinedFood" class="kpi-sub">Total focus across shown crafts</div>
+      </div>
+    </div>
+
+    <div id="savedCraftsList"></div>
+  </div>
+
+  <script>
+    (function () {
+      const C = window.AlbionCraftingRules;
+      const API = window.AlbionApi;
+      const SERVER = 'europe';
+      const SAVED_CRAFTS_KEY = 'ALBION_SAVED_CRAFTS_V1';
+      const UI_STATE_KEY = 'ALBION_SAVED_CRAFTS_UI_V1';
+
+      let savedCrafts = [];
+      let expandedIds = new Set();
+      let searchQuery = '';
+      let sortBy = 'newest';
+
+      const leftSidebar = document.getElementById('leftSidebar');
+      const sidebarToggleBtn = document.getElementById('sidebarToggleBtn');
+      const searchInput = document.getElementById('searchInput');
+      const sortSelect = document.getElementById('sortSelect');
+      const expandAllBtn = document.getElementById('expandAllBtn');
+      const collapseAllBtn = document.getElementById('collapseAllBtn');
+      const clearAllBtn = document.getElementById('clearAllBtn');
+      const savedCraftsList = document.getElementById('savedCraftsList');
+
+      function loadCrafts() {
+        try {
+          const raw = localStorage.getItem(SAVED_CRAFTS_KEY);
+          const arr = raw ? JSON.parse(raw) : [];
+          savedCrafts = Array.isArray(arr) ? arr : [];
+        } catch (e) {
+          savedCrafts = [];
+        }
+      }
+
+      function persistCrafts() {
+        try {
+          localStorage.setItem(SAVED_CRAFTS_KEY, JSON.stringify(savedCrafts));
+        } catch (e) {}
+      }
+
+      function loadUi() {
+        try {
+          const raw = localStorage.getItem(UI_STATE_KEY);
+          if (!raw) return;
+          const s = JSON.parse(raw);
+          if (s && typeof s.sidebarExpanded === 'boolean') {
+            leftSidebar.classList.toggle('expanded', s.sidebarExpanded);
+            document.body.classList.toggle('sidebar-expanded', s.sidebarExpanded);
+            sidebarToggleBtn.innerText = s.sidebarExpanded ? '✕' : '☰';
+          }
+          if (s && s.sortBy) {
+            sortBy = s.sortBy;
+            sortSelect.value = sortBy;
+          }
+        } catch (e) {}
+      }
+
+      function saveUi() {
+        try {
+          localStorage.setItem(UI_STATE_KEY, JSON.stringify({
+            sidebarExpanded: leftSidebar.classList.contains('expanded'),
+            sortBy,
+          }));
+        } catch (e) {}
+      }
+
+      sidebarToggleBtn.onclick = () => {
+        const expanded = leftSidebar.classList.toggle('expanded');
+        document.body.classList.toggle('sidebar-expanded', expanded);
+        sidebarToggleBtn.innerText = expanded ? '✕' : '☰';
+        saveUi();
+      };
+
+      function bindNonNegativeInput(el, minVal = 0) {
+        if (!el) return;
+        el.min = String(minVal);
+        el.addEventListener('keydown', (ev) => {
+          if (ev.key === '-' || ev.key === 'e' || ev.key === 'E' || ev.key === '+') ev.preventDefault();
+        });
+        el.addEventListener('blur', () => {
+          const v = parseFloat(el.value);
+          if (Number.isNaN(v) || v < minVal) el.value = minVal;
+        });
+      }
+
+      function formatTierEnchHtml(tier, enchant) {
+        return `<span class="tier-color-${tier}">T${tier}</span><span class="ench-color-${enchant}">.${enchant}</span>`;
+      }
+
+      function simulateSavedCraft(craft) {
+        const item = C.ITEMS.find(i => i.id === craft.itemId) || C.ITEMS[0];
+        const effEnch = item.supportsEnchant === false ? 0 : (Number(craft.enchant) || 0);
+        const activeSalad = C.SALADS.find(sl => sl.id === craft.saladId) || C.SALADS[0];
+        const p = craft.prices || {};
+        const marketFeeRate = craft.directTrade
+          ? 0.0
+          : C.getMarketFeeRate({
+              hasPremium: craft.hasPremium !== false,
+              orderType: craft.orderType || 'sell_order',
+              directTrade: Boolean(craft.directTrade),
+            });
+        const buyFeeRate = C.getBuyFeeRate({ buyOrderType: craft.buyOrderType || 'buy_order' });
+
+        const sim = C.simulateCrafting({
+          itemId: item.id,
+          tier: Number(craft.tier) || 4,
+          enchantment: effEnch,
+          cityId: craft.cityId || item.bonusCity,
+          useFocus: Boolean(craft.useFocus),
+          dailyBonusPercent: Number(craft.dailyBonus) || 0,
+          customRRR: craft.cityId === 'Custom' ? (Number(craft.customRRR) || 0) : null,
+          hideoutZoneQuality: Number(craft.hideoutZoneQuality) || 6,
+          hideoutPowerLevel: Number(craft.hideoutPowerLevel) || 9,
+          hideoutBiomeMatch: craft.hideoutBiomeMatch !== false,
+          compound: craft.compound !== false,
+          useJournals: Boolean(craft.useJournals),
+          quantity: Math.max(1, Number(craft.quantity) || 1),
+          mastery: Number(craft.mastery ?? 100),
+          spec: Number(craft.spec ?? 100),
+          crossSpec: Number(craft.crossSpec ?? 0),
+          crossSpecFce: craft.crossSpecFce !== undefined ? craft.crossSpecFce : null,
+          crossSpecQualityBonus: craft.crossSpecQualityBonus !== undefined ? craft.crossSpecQualityBonus : null,
+          saladId: craft.saladId || 'none',
+          saladBonus: activeSalad ? activeSalad.bonus : 0,
+          saladSpeedPct: activeSalad ? activeSalad.speedPct : 0,
+          saladPrice: Number(p.saladPrice) || 0,
+          feePer100Nutrition: Number(craft.stationTax ?? 400),
+          feedStation: Boolean(craft.feedStation),
+          stationFoodId: craft.stationFoodId || 'auto',
+          stationFoodPrice: Number(p.stationFoodPrice) || 0,
+          primaryMatPrice: Number(p.primaryMatPrice) || 0,
+          secondaryMatPrice: Number(p.secondaryMatPrice) || 0,
+          artifactPrice: Number(p.artifactPrice) || 0,
+          emptyJournalPrice: Number(p.emptyJournalPrice) || 0,
+          fullJournalPrice: Number(p.fullJournalPrice) || 0,
+          outputPrice: Number(p.outputPrice) || 0,
+          useQualityPricing: Boolean(craft.useQualityPricing),
+          qualityPrices: p.qualityPrices || null,
+          marketFeeRate,
+          buyFeeRate,
+        });
+
+        return { item, effEnch, activeSalad, sim, marketFeeRate, buyFeeRate };
+      }
+
+      async function fetchPricesForCraft(craft, btnEl) {
+        const item = C.ITEMS.find(i => i.id === craft.itemId) || C.ITEMS[0];
+        const t = Number(craft.tier) || 4;
+        const e = item.supportsEnchant === false ? 0 : (Number(craft.enchant) || 0);
+        const pId = C.getMaterialItemId(item.primaryMat, t, e);
+        const sId = item.secondaryMat ? C.getMaterialItemId(item.secondaryMat, t, e) : null;
+        const artId = C.getArtifactItemId(item, t);
+        const jIds = C.getJournalItemIds(item.category, t);
+        const outId = C.getCraftedItemId(item, t, e);
+        const activeSalad = C.SALADS.find(sl => sl.id === craft.saladId);
+        const sfMetrics = C.calculateStationFoodMetrics({ item, tier: t, enchantment: e, totalCrafts: 1, stationFoodId: craft.stationFoodId || 'auto' });
+
+        const idSet = new Set([pId, outId, jIds.emptyId, jIds.fullId]);
+        if (sId) idSet.add(sId);
+        if (artId) idSet.add(artId);
+        if (activeSalad && activeSalad.itemId) idSet.add(activeSalad.itemId);
+        if (sfMetrics && sfMetrics.food && sfMetrics.food.itemId) idSet.add(sfMetrics.food.itemId);
+
+        const cityObj = C.CRAFTING_CITIES.find(c => c.id === craft.cityId);
+        const loc = cityObj && !['Hideout', 'Island', 'Custom'].includes(cityObj.id) ? cityObj.name : '';
+
+        btnEl.disabled = true;
+        btnEl.innerText = '⏳...';
+        try {
+          const res = await API.fetchPrices({
+            server: SERVER,
+            itemIds: Array.from(idSet),
+            locations: loc,
+            qualities: craft.useQualityPricing ? '1,2,3,4,5' : '1',
+            forceRefresh: true,
+          });
+          if (res.data && res.data.length > 0) {
+            const best = new Map();
+            res.data.forEach(entry => {
+              const price = entry.sell_price_min > 0 ? entry.sell_price_min : entry.buy_price_max;
+              if (price <= 0) return;
+              const q = Number(entry.quality) || 1;
+              const key = `${entry.item_id}__${q}`;
+              if (!best.has(key) || price < best.get(key)) best.set(key, price);
+            });
+
+            if (!craft.prices) craft.prices = {};
+            if (!craft.prices.qualityPrices) craft.prices.qualityPrices = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+
+            if (best.has(`${pId}__1`)) craft.prices.primaryMatPrice = best.get(`${pId}__1`);
+            if (sId && best.has(`${sId}__1`)) craft.prices.secondaryMatPrice = best.get(`${sId}__1`);
+            if (artId && best.has(`${artId}__1`)) craft.prices.artifactPrice = best.get(`${artId}__1`);
+            if (best.has(`${jIds.emptyId}__1`)) craft.prices.emptyJournalPrice = best.get(`${jIds.emptyId}__1`);
+            if (best.has(`${jIds.fullId}__1`)) craft.prices.fullJournalPrice = best.get(`${jIds.fullId}__1`);
+            if (activeSalad && activeSalad.itemId && best.has(`${activeSalad.itemId}__1`)) {
+              craft.prices.saladPrice = best.get(`${activeSalad.itemId}__1`);
+            }
+            if (sfMetrics && sfMetrics.food && sfMetrics.food.itemId && best.has(`${sfMetrics.food.itemId}__1`)) {
+              craft.prices.stationFoodPrice = best.get(`${sfMetrics.food.itemId}__1`);
+            }
+            if (best.has(`${outId}__1`)) {
+              craft.prices.outputPrice = best.get(`${outId}__1`);
+              craft.prices.qualityPrices[1] = best.get(`${outId}__1`);
+            }
+            for (let q = 2; q <= 5; q++) {
+              if (best.has(`${outId}__${q}`)) craft.prices.qualityPrices[q] = best.get(`${outId}__${q}`);
+            }
+            persistCrafts();
+            render();
+          }
+        } catch (err) {
+          console.warn('Craft fetch error:', err);
+          btnEl.innerText = '⚠ Err';
+          setTimeout(() => render(), 1500);
+        }
+      }
+
+      function updateCraftSummaryDom(cardEl, craft) {
+        const { item, effEnch, sim } = simulateSavedCraft(craft);
+        const isProf = sim.netProfit > 0;
+        const sfm = sim.stationFoodMetrics;
+        const shortFood = sfm.food.name.replace(/^T\d+\s+/, '');
+        const outId = C.getCraftedItemId(item, craft.tier, effEnch);
+
+        const iconEl = cardEl.querySelector('.craft-icon');
+        if (iconEl) iconEl.src = C.getRenderUrl(outId, 1, 64);
+
+        const metaEl = cardEl.querySelector('.craft-meta');
+        if (metaEl) {
+          const locText = craft.cityId === 'Hideout'
+            ? `Hideout (Q${craft.hideoutZoneQuality || 6} · Lvl ${craft.hideoutPowerLevel || 9})`
+            : craft.cityId;
+          metaEl.innerHTML = `${formatTierEnchHtml(craft.tier, effEnch)} ${item.name} · ${locText} · RRR ${sim.rrr.percentage.toFixed(1)}% · ${sim.totalCrafts.toLocaleString()} crafts`;
+        }
+
+        const setPill = (sel, text, cls) => {
+          const el = cardEl.querySelector(sel);
+          if (!el) return;
+          el.innerText = text;
+          if (cls !== undefined) el.className = 'stat-pill-val ' + cls;
+        };
+
+        setPill('.pill-profit', `${isProf ? '+' : ''}${Math.round(sim.netProfit).toLocaleString()} s`, isProf ? 'text-pos' : 'text-neg');
+        setPill('.pill-roi', `${sim.profitMargin.toFixed(1)}%`, isProf ? 'text-pos' : 'text-neg');
+        setPill('.pill-unit-cost', `${Math.round(sim.unitCraftCost).toLocaleString()} s`);
+        setPill('.pill-sfp', craft.useFocus && sim.silverPerFocus !== null ? `${sim.silverPerFocus.toFixed(1)}` : 'Off');
+        setPill('.pill-food', `${sfm.foodNeeded.toLocaleString()} ${shortFood}`);
+
+        // Update mini KPI strip inside editor if open
+        const miniProfit = cardEl.querySelector('.mini-profit');
+        if (miniProfit) {
+          miniProfit.innerText = `${isProf ? '+' : ''}${Math.round(sim.netProfit).toLocaleString()} Silver`;
+          miniProfit.className = 'stat-pill-val ' + (isProf ? 'text-pos' : 'text-neg');
+          cardEl.querySelector('.mini-cost').innerText = `${Math.round(sim.totalProductionCost).toLocaleString()} s`;
+          cardEl.querySelector('.mini-breakeven').innerText = `${Math.ceil(sim.breakEvenPrice).toLocaleString()} s`;
+          const baseFame = C.calculateJournalMetrics({ item, tier: craft.tier, enchantment: effEnch }).famePerCraft;
+          const gainedFame = Math.round(baseFame * (craft.hasPremium ? 1.5 : 1));
+          cardEl.querySelector('.mini-fame').innerText = `${gainedFame.toLocaleString()} / craft`;
+          cardEl.querySelector('.mini-station-food').innerText =
+            `${sfm.foodNeeded.toLocaleString()} ${shortFood} (${Math.round(sfm.totalNutritionNeeded).toLocaleString()} Nut.)`;
+          cardEl.querySelector('.mini-station-fee').innerText =
+            `${Math.round(sim.totalStationFee).toLocaleString()} s fee${craft.feedStation ? ` + ${Math.round(sim.stationFeedCost).toLocaleString()} s food` : ''}`;
+          const evBadge = cardEl.querySelector('.mini-ev-sell');
+          if (evBadge) {
+            evBadge.innerText = `Expected Avg Sell: ${Math.round(sim.expectedUnitSellPrice).toLocaleString()} s/item`;
+          }
+        }
+        updateGlobalKpis();
+      }
+
+      function updateGlobalKpis() {
+        const filtered = getFilteredSortedCrafts();
+        let totalProfit = 0;
+        let totalCost = 0;
+        let totalFocus = 0;
+        filtered.forEach(entry => {
+          totalProfit += entry.sim.netProfit;
+          totalCost += entry.sim.totalProductionCost;
+          totalFocus += entry.sim.totalFocusCost;
+        });
+
+        document.getElementById('savedCountLabel').innerText = `${filtered.length} of ${savedCrafts.length} Saved Crafts`;
+        document.getElementById('kpiTotalCount').innerText = String(filtered.length);
+
+        const profEl = document.getElementById('kpiCombinedProfit');
+        profEl.innerText = `${totalProfit > 0 ? '+' : ''}${Math.round(totalProfit).toLocaleString()} Silver`;
+        profEl.className = 'kpi-val ' + (totalProfit >= 0 ? 'text-pos' : 'text-neg');
+
+        const blendedRoi = totalCost > 0 ? (totalProfit / totalCost) * 100 : 0;
+        document.getElementById('kpiCombinedRoi').innerText = `${blendedRoi.toFixed(1)}% Blended ROI`;
+        document.getElementById('kpiCombinedCost').innerText = `${Math.round(totalCost).toLocaleString()} Silver`;
+        document.getElementById('kpiCombinedFocus').innerText = `${Math.round(totalFocus).toLocaleString()} FP`;
+      }
+
+      function getFilteredSortedCrafts() {
+        const q = searchQuery.trim().toLowerCase();
+        const evaluated = savedCrafts
+          .map(craft => ({ craft, ...simulateSavedCraft(craft) }))
+          .filter(({ craft, item }) => {
+            if (!q) return true;
+            return [craft.name, item.name, craft.cityId, `T${craft.tier}.${craft.enchant}`]
+              .some(f => String(f || '').toLowerCase().includes(q));
+          });
+
+        evaluated.sort((a, b) => {
+          if (sortBy === 'netProfit') return b.sim.netProfit - a.sim.netProfit;
+          if (sortBy === 'roi') return b.sim.profitMargin - a.sim.profitMargin;
+          if (sortBy === 'silverPerFocus') return (b.sim.silverPerFocus ?? -1e12) - (a.sim.silverPerFocus ?? -1e12);
+          if (sortBy === 'cost') return b.sim.totalProductionCost - a.sim.totalProductionCost;
+          return new Date(b.craft.savedAt || 0) - new Date(a.craft.savedAt || 0);
+        });
+        return evaluated;
+      }
+
+      function buildEditor(cardEl, craft) {
+        const { item, effEnch, sim } = simulateSavedCraft(craft);
+        const pMat = C.MATERIALS[item.primaryMat];
+        const sMat = item.secondaryMat ? C.MATERIALS[item.secondaryMat] : null;
+        const hasArt = Boolean(item.artifactCode);
+        const p = craft.prices || (craft.prices = {});
+        if (!p.qualityPrices) p.qualityPrices = { 1: p.outputPrice || 0, 2: p.outputPrice || 0, 3: p.outputPrice || 0, 4: p.outputPrice || 0, 5: p.outputPrice || 0 };
+
+        const editor = document.createElement('div');
+        editor.className = 'craft-editor';
+
+        const cityOptions = C.CRAFTING_CITIES.map(c =>
+          `<option value="${c.id}" ${c.id === craft.cityId ? 'selected' : ''}>${c.name}${c.id === item.bonusCity ? ' (★ +15%)' : ''}</option>`
+        ).join('');
+
+        const saladOptions = C.SALADS.map(sl =>
+          `<option value="${sl.id}" ${sl.id === (craft.saladId || 'none') ? 'selected' : ''}>${sl.name}</option>`
+        ).join('');
+
+        const favFoodId = C.STATION_FAVORITE_FOOD[item.category] || 'T6_MEAL_STEW';
+        const favFoodObj = C.STATION_FOODS.find(f => f.id === favFoodId) || C.STATION_FOODS[0];
+        const stationFoodOptions = [
+          `<option value="auto" ${(!craft.stationFoodId || craft.stationFoodId === 'auto') ? 'selected' : ''}>★ Auto Favorite: ${favFoodObj.name} (${(favFoodObj.nutrition * 2).toLocaleString()} Nut.)</option>`,
+          ...C.STATION_FOODS.map(sf => {
+            const isFav = sf.favoriteFor === item.category;
+            const nut = sf.nutrition * (isFav ? 2 : 1);
+            return `<option value="${sf.id}" ${sf.id === craft.stationFoodId ? 'selected' : ''}>${isFav ? '★ ' : ''}${sf.name} (${nut.toLocaleString()} Nut.)</option>`;
+          }),
+        ].join('');
+
+        const qSellHtml = craft.useQualityPricing
+          ? `
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+              <span style="font-size: 10px; font-weight: 800; color: var(--text-muted); text-transform: uppercase;">Quality-Weighted Sell Prices (Q1–Q5)</span>
+              <span class="mini-ev-sell mono" style="font-size: 11px; color: var(--success); font-weight: 700;">Expected Avg Sell: ${Math.round(sim.expectedUnitSellPrice).toLocaleString()} s/item</span>
+            </div>
+            <div class="editor-grid" style="grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));">
+              ${[1, 2, 3, 4, 5].map(q => {
+                const names = { 1: 'Q1 Normal', 2: 'Q2 Good', 3: 'Q3 Outst.', 4: 'Q4 Excel.', 5: 'Q5 Mast.' };
+                const colors = { 1: '#e5e7eb', 2: '#60a5fa', 3: '#cbd5e1', 4: '#c084fc', 5: '#fbbf24' };
+                return `
+                  <div class="field-box" style="border-top: 2px solid ${colors[q]};">
+                    <div class="field-label"><span style="color: ${colors[q]};">${names[q]}</span></div>
+                    <input type="number" class="field-input ed-qprice" data-q="${q}" value="${p.qualityPrices[q] || 0}" style="color: ${colors[q]};">
+                  </div>`;
+              }).join('')}
+            </div>`
+          : '';
+
+        editor.innerHTML = `
+          <div class="editor-section-title">1. Toggles &amp; Tax Rules</div>
+          <div class="controls-cluster" style="margin-bottom: 10px;">
+            <button type="button" class="btn-toggle ed-toggle-premium ${craft.hasPremium ? 'active' : ''}">Premium: ${craft.hasPremium ? 'ON (4%)' : 'OFF (8%)'}</button>
+            <button type="button" class="btn-toggle ed-toggle-buy ${craft.buyOrderType === 'buy_order' ? 'active' : ''}">Buy: ${craft.buyOrderType === 'buy_order' ? 'Order (2.5%)' : 'Instant (0%)'}</button>
+            <button type="button" class="btn-toggle ed-toggle-sell ${!craft.directTrade && craft.orderType === 'sell_order' ? 'active' : ''}">Sell: ${craft.directTrade ? 'Trade (0%)' : (craft.orderType === 'sell_order' ? 'Order' : 'Instant')}</button>
+            <button type="button" class="btn-toggle ed-toggle-trade ${craft.directTrade ? 'active' : ''}">Trade: ${craft.directTrade ? 'ON (0%)' : 'OFF'}</button>
+            <button type="button" class="btn-toggle ed-toggle-focus ${craft.useFocus ? 'active' : ''}">⚡ Focus: ${craft.useFocus ? 'ON' : 'OFF'}</button>
+            <button type="button" class="btn-toggle ed-toggle-compound ${craft.compound ? 'active' : ''}">Compounding: ${craft.compound ? 'ON' : 'OFF'}</button>
+            <button type="button" class="btn-toggle ed-toggle-journals ${craft.useJournals ? 'active' : ''}">Journals: ${craft.useJournals ? 'ON' : 'OFF'}</button>
+            <button type="button" class="btn-toggle ed-toggle-qev ${craft.useQualityPricing ? 'active' : ''}">Quality EV: ${craft.useQualityPricing ? 'ON' : 'OFF'}</button>
+            <button type="button" class="btn-toggle ed-toggle-feed ${craft.feedStation ? 'active' : ''}">Feed Station: ${craft.feedStation ? 'ON' : 'OFF'}</button>
+          </div>
+
+          <div class="editor-section-title">2. Zone, Batch, Specs &amp; Food</div>
+          <div class="editor-grid">
+            <div class="field-box">
+              <div class="field-label"><span>Tier</span></div>
+              <select class="field-input ed-tier">
+                ${[4, 5, 6, 7, 8].map(t => `<option value="${t}" ${Number(craft.tier) === t ? 'selected' : ''}>Tier ${t}</option>`).join('')}
+              </select>
+            </div>
+            <div class="field-box">
+              <div class="field-label"><span>Enchantment</span></div>
+              <select class="field-input ed-enchant" ${item.supportsEnchant === false ? 'disabled' : ''}>
+                ${[0, 1, 2, 3, 4].map(e => `<option value="${e}" ${effEnch === e ? 'selected' : ''}>.${e}</option>`).join('')}
+              </select>
+            </div>
+            <div class="field-box">
+              <div class="field-label"><span>Initial Batch Quantity</span></div>
+              <input type="number" class="field-input ed-quantity" value="${craft.quantity || 10}">
+            </div>
+            <div class="field-box">
+              <div class="field-label"><span>Location</span></div>
+              <select class="field-input ed-city">${cityOptions}</select>
+            </div>
+            ${craft.cityId === 'Hideout' ? `
+              <div class="field-box">
+                <div class="field-label"><span>Hideout Zone Quality</span></div>
+                <select class="field-input ed-ho-q">
+                  ${[1, 2, 3, 4, 5, 6].map(q => `<option value="${q}" ${(craft.hideoutZoneQuality || 6) === q ? 'selected' : ''}>Quality ${q}</option>`).join('')}
+                </select>
+              </div>
+              <div class="field-box">
+                <div class="field-label"><span>Hideout Power Level</span></div>
+                <select class="field-input ed-ho-p">
+                  ${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(l => `<option value="${l}" ${(craft.hideoutPowerLevel || 9) === l ? 'selected' : ''}>Level ${l}</option>`).join('')}
+                </select>
+              </div>
+              <div class="field-box">
+                <div class="field-label"><span>Hideout Biome Match</span></div>
+                <select class="field-input ed-ho-biome">
+                  <option value="1" ${craft.hideoutBiomeMatch !== false ? 'selected' : ''}>ON (Specialty Match)</option>
+                  <option value="0" ${craft.hideoutBiomeMatch === false ? 'selected' : ''}>OFF (No Match)</option>
+                </select>
+              </div>
+            ` : ''}
+            ${craft.cityId === 'Custom' ? `
+              <div class="field-box">
+                <div class="field-label"><span>Custom RRR (%)</span></div>
+                <input type="number" step="0.1" class="field-input ed-custom-rrr" value="${craft.customRRR ?? 24.8}">
+              </div>
+            ` : ''}
+            <div class="field-box">
+              <div class="field-label"><span>Daily Event</span></div>
+              <select class="field-input ed-daily">
+                <option value="0" ${(craft.dailyBonus || 0) === 0 ? 'selected' : ''}>None (0%)</option>
+                <option value="10" ${craft.dailyBonus === 10 ? 'selected' : ''}>+10% Event</option>
+                <option value="20" ${craft.dailyBonus === 20 ? 'selected' : ''}>+20% Event</option>
+              </select>
+            </div>
+            <div class="field-box">
+              <div class="field-label"><span>Station Fee / 100 Nut.</span></div>
+              <input type="number" class="field-input ed-station-tax" value="${craft.stationTax ?? 400}">
+            </div>
+            <div class="field-box">
+              <div class="field-label"><span>Food Eaten (Salad)</span></div>
+              <select class="field-input ed-salad">${saladOptions}</select>
+            </div>
+            ${(craft.saladId && craft.saladId !== 'none') ? `
+              <div class="field-box">
+                <div class="field-label"><span style="color: var(--success);">Salad Price</span></div>
+                <input type="number" class="field-input ed-salad-price" value="${p.saladPrice || 0}" style="color: var(--success);">
+              </div>
+            ` : ''}
+            ${craft.feedStation ? `
+              <div class="field-box">
+                <div class="field-label"><span style="color: var(--gold);">Station Food</span></div>
+                <select class="field-input ed-station-food">${stationFoodOptions}</select>
+              </div>
+              <div class="field-box">
+                <div class="field-label"><span style="color: var(--gold);">Price per Station Food</span></div>
+                <input type="number" class="field-input ed-station-food-price" value="${p.stationFoodPrice || 0}" style="color: var(--gold);">
+              </div>
+            ` : ''}
+            <div class="field-box">
+              <div class="field-label"><span>Mastery / Active Spec</span></div>
+              <div style="display: flex; gap: 6px;">
+                <input type="number" max="100" class="field-input ed-mastery" value="${craft.mastery ?? 100}" title="Tree Mastery (0-100)">
+                <input type="number" max="100" class="field-input ed-spec" value="${craft.spec ?? 100}" title="Item Spec (0-100)">
+              </div>
+            </div>
+          </div>
+
+          <div class="editor-section-title">3. Saved Market Prices (Isolated to This Craft)</div>
+          <div class="editor-grid">
+            <div class="field-box">
+              <div class="field-label"><span>${pMat.name} Buy</span></div>
+              <input type="number" class="field-input ed-p1" value="${p.primaryMatPrice || 0}">
+            </div>
+            ${sMat ? `
+              <div class="field-box">
+                <div class="field-label"><span>${sMat.name} Buy</span></div>
+                <input type="number" class="field-input ed-p2" value="${p.secondaryMatPrice || 0}">
+              </div>
+            ` : ''}
+            ${hasArt ? `
+              <div class="field-box" style="border-color: var(--purple);">
+                <div class="field-label"><span style="color: var(--purple);">${item.artifactName}</span></div>
+                <input type="number" class="field-input ed-art" value="${p.artifactPrice || 0}" style="color: var(--purple);">
+              </div>
+            ` : ''}
+            ${craft.useJournals ? `
+              <div class="field-box">
+                <div class="field-label"><span>Empty Journal Buy</span></div>
+                <input type="number" class="field-input ed-ej" value="${p.emptyJournalPrice || 0}">
+              </div>
+              <div class="field-box">
+                <div class="field-label"><span style="color: var(--gold);">Full Journal Sell</span></div>
+                <input type="number" class="field-input ed-fj" value="${p.fullJournalPrice || 0}" style="color: var(--gold);">
+              </div>
+            ` : ''}
+            ${!craft.useQualityPricing ? `
+              <div class="field-box">
+                <div class="field-label"><span style="color: var(--success);">Crafted Item Sell</span></div>
+                <input type="number" class="field-input ed-out" value="${p.outputPrice || 0}" style="color: var(--success);">
+              </div>
+            ` : ''}
+          </div>
+          ${qSellHtml}
+
+          <div class="mini-kpi-strip">
+            <div class="stat-pill">
+              <div class="stat-pill-label">Net Profit</div>
+              <div class="stat-pill-val mini-profit">0</div>
+            </div>
+            <div class="stat-pill">
+              <div class="stat-pill-label">Total Cost</div>
+              <div class="stat-pill-val mini-cost">0</div>
+            </div>
+            <div class="stat-pill">
+              <div class="stat-pill-label">Break-Even</div>
+              <div class="stat-pill-val mini-breakeven" style="color: var(--purple);">0</div>
+            </div>
+            <div class="stat-pill">
+              <div class="stat-pill-label">Fame / Craft</div>
+              <div class="stat-pill-val mini-fame" style="color: #93c5fd;">0</div>
+            </div>
+            <div class="stat-pill">
+              <div class="stat-pill-label">Station Food Needed</div>
+              <div class="stat-pill-val mini-station-food" style="color: var(--gold);">0</div>
+            </div>
+            <div class="stat-pill">
+              <div class="stat-pill-label">Station Costs</div>
+              <div class="stat-pill-val mini-station-fee" style="color: var(--accent);">0</div>
+            </div>
+          </div>
+        `;
+
+        // Bind toggles (re-render card when structure changes)
+        const toggleAndRedraw = (fn) => {
+          fn();
+          persistCrafts();
+          render();
+        };
+        editor.querySelector('.ed-toggle-premium').onclick = () => toggleAndRedraw(() => { craft.hasPremium = !craft.hasPremium; });
+        editor.querySelector('.ed-toggle-buy').onclick = () => toggleAndRedraw(() => { craft.buyOrderType = craft.buyOrderType === 'buy_order' ? 'instant_buy' : 'buy_order'; });
+        editor.querySelector('.ed-toggle-sell').onclick = () => toggleAndRedraw(() => { if (!craft.directTrade) craft.orderType = craft.orderType === 'sell_order' ? 'instant_sell' : 'sell_order'; });
+        editor.querySelector('.ed-toggle-trade').onclick = () => toggleAndRedraw(() => { craft.directTrade = !craft.directTrade; });
+        editor.querySelector('.ed-toggle-focus').onclick = () => toggleAndRedraw(() => { craft.useFocus = !craft.useFocus; });
+        editor.querySelector('.ed-toggle-compound').onclick = () => toggleAndRedraw(() => { craft.compound = !craft.compound; });
+        editor.querySelector('.ed-toggle-journals').onclick = () => toggleAndRedraw(() => { craft.useJournals = !craft.useJournals; });
+        editor.querySelector('.ed-toggle-qev').onclick = () => toggleAndRedraw(() => { craft.useQualityPricing = !craft.useQualityPricing; });
+        editor.querySelector('.ed-toggle-feed').onclick = () => toggleAndRedraw(() => { craft.feedStation = !craft.feedStation; });
+
+        // Select changes
+        editor.querySelector('.ed-tier').onchange = (e) => toggleAndRedraw(() => { craft.tier = Number(e.target.value) || 4; });
+        editor.querySelector('.ed-enchant').onchange = (e) => toggleAndRedraw(() => { craft.enchant = Number(e.target.value) || 0; });
+        editor.querySelector('.ed-city').onchange = (e) => toggleAndRedraw(() => { craft.cityId = e.target.value; });
+        editor.querySelector('.ed-daily').onchange = (e) => { craft.dailyBonus = Number(e.target.value) || 0; persistCrafts(); updateCraftSummaryDom(cardEl, craft); };
+        editor.querySelector('.ed-salad').onchange = (e) => toggleAndRedraw(() => {
+          craft.saladId = e.target.value;
+          const sl = C.SALADS.find(s => s.id === craft.saladId);
+          if (sl && sl.defaultPrice && !craft.prices.saladPrice) craft.prices.saladPrice = sl.defaultPrice;
+        });
+
+        const hoQ = editor.querySelector('.ed-ho-q');
+        if (hoQ) hoQ.onchange = (e) => { craft.hideoutZoneQuality = Number(e.target.value) || 6; persistCrafts(); updateCraftSummaryDom(cardEl, craft); };
+        const hoP = editor.querySelector('.ed-ho-p');
+        if (hoP) hoP.onchange = (e) => { craft.hideoutPowerLevel = Number(e.target.value) || 9; persistCrafts(); updateCraftSummaryDom(cardEl, craft); };
+        const hoB = editor.querySelector('.ed-ho-biome');
+        if (hoB) hoB.onchange = (e) => { craft.hideoutBiomeMatch = e.target.value === '1'; persistCrafts(); updateCraftSummaryDom(cardEl, craft); };
+        const stFood = editor.querySelector('.ed-station-food');
+        if (stFood) stFood.onchange = (e) => {
+          craft.stationFoodId = e.target.value;
+          persistCrafts();
+          updateCraftSummaryDom(cardEl, craft);
+        };
+
+        // Live numeric inputs (no full DOM rebuild on keystroke!)
+        const bindNum = (sel, minVal, setter) => {
+          const el = editor.querySelector(sel);
+          if (!el) return;
+          bindNonNegativeInput(el, minVal);
+          el.oninput = (e) => {
+            const val = Math.max(minVal, parseFloat(e.target.value) || 0);
+            setter(val);
+            persistCrafts();
+            updateCraftSummaryDom(cardEl, craft);
+          };
+        };
+
+        bindNum('.ed-quantity', 1, v => { craft.quantity = Math.max(1, Math.round(v)); });
+        bindNum('.ed-custom-rrr', 0, v => { craft.customRRR = Math.min(95, v); });
+        bindNum('.ed-station-tax', 0, v => { craft.stationTax = v; });
+        bindNum('.ed-salad-price', 0, v => { craft.prices.saladPrice = Math.round(v); });
+        bindNum('.ed-station-food-price', 0, v => { craft.prices.stationFoodPrice = Math.round(v); });
+        bindNum('.ed-mastery', 0, v => { craft.mastery = Math.min(100, Math.round(v)); });
+        bindNum('.ed-spec', 0, v => { craft.spec = Math.min(100, Math.round(v)); });
+        bindNum('.ed-p1', 0, v => { craft.prices.primaryMatPrice = Math.round(v); });
+        bindNum('.ed-p2', 0, v => { craft.prices.secondaryMatPrice = Math.round(v); });
+        bindNum('.ed-art', 0, v => { craft.prices.artifactPrice = Math.round(v); });
+        bindNum('.ed-ej', 0, v => { craft.prices.emptyJournalPrice = Math.round(v); });
+        bindNum('.ed-fj', 0, v => { craft.prices.fullJournalPrice = Math.round(v); });
+        bindNum('.ed-out', 0, v => {
+          craft.prices.outputPrice = Math.round(v);
+          craft.prices.qualityPrices[1] = Math.round(v);
+        });
+
+        editor.querySelectorAll('.ed-qprice').forEach(qEl => {
+          bindNonNegativeInput(qEl, 0);
+          qEl.oninput = (e) => {
+            const q = Number(qEl.dataset.q);
+            const v = Math.max(0, Math.round(parseFloat(e.target.value) || 0));
+            craft.prices.qualityPrices[q] = v;
+            if (q === 1) craft.prices.outputPrice = v;
+            persistCrafts();
+            updateCraftSummaryDom(cardEl, craft);
+          };
+        });
+
+        return editor;
+      }
+
+      function render() {
+        const list = getFilteredSortedCrafts();
+        updateGlobalKpis();
+        savedCraftsList.innerHTML = '';
+
+        if (list.length === 0) {
+          savedCraftsList.innerHTML = `
+            <div class="empty-state">
+              <div style="font-size: 28px; margin-bottom: 8px;">📋</div>
+              <div style="font-size: 15px; font-weight: 700; color: var(--text); margin-bottom: 4px;">
+                ${savedCrafts.length === 0 ? 'No Saved Crafts Yet' : 'No Matching Saved Crafts'}
+              </div>
+              <div style="font-size: 12px; margin-bottom: 14px;">
+                ${savedCrafts.length === 0
+                  ? 'Go to the Crafting page, set up your craft &amp; prices, and click "💾 Save Craft" under the Item Prices panel.'
+                  : 'Try clearing your search filter.'}
+              </div>
+              <a href="crafting.html" class="btn-action" style="text-decoration: none;">Open Crafting Calculator</a>
+            </div>`;
+          return;
+        }
+
+        list.forEach(({ craft }) => {
+          const isExpanded = expandedIds.has(craft.id);
+          const card = document.createElement('section');
+          card.className = 'saved-craft-card';
+
+          const header = document.createElement('div');
+          header.className = 'craft-summary-bar';
+          header.innerHTML = `
+            <div class="craft-identity">
+              <img class="craft-icon" src="" alt="Item">
+              <div>
+                <input type="text" class="craft-name-input" value="${String(craft.name || '').replace(/"/g, '&quot;')}" title="Click to rename saved craft">
+                <div class="craft-meta"></div>
+              </div>
+            </div>
+
+            <div class="craft-pills">
+              <div class="stat-pill">
+                <div class="stat-pill-label">Net Profit</div>
+                <div class="stat-pill-val pill-profit">+0 s</div>
+              </div>
+              <div class="stat-pill">
+                <div class="stat-pill-label">ROI</div>
+                <div class="stat-pill-val pill-roi">0.0%</div>
+              </div>
+              <div class="stat-pill">
+                <div class="stat-pill-label">Cost / Unit</div>
+                <div class="stat-pill-val pill-unit-cost" style="color: var(--accent);">0 s</div>
+              </div>
+              <div class="stat-pill">
+                <div class="stat-pill-label">Silver / FP</div>
+                <div class="stat-pill-val pill-sfp" style="color: var(--cyan);">Off</div>
+              </div>
+              <div class="stat-pill">
+                <div class="stat-pill-label">Station Food</div>
+                <div class="stat-pill-val pill-food" style="color: var(--gold);">0</div>
+              </div>
+            </div>
+
+            <div class="controls-cluster">
+              <button type="button" class="btn-action btn-secondary btn-toggle-edit">${isExpanded ? '▲ Hide Editor' : '✎ Edit'}</button>
+              <button type="button" class="btn-action btn-secondary btn-fetch-craft" title="Fetch Europe AODP prices for this saved craft only">↻ EU Prices</button>
+              <button type="button" class="btn-action btn-secondary btn-dup-craft" title="Duplicate this saved craft">⧉</button>
+              <button type="button" class="btn-action btn-danger btn-del-craft" title="Delete saved craft">✕</button>
+            </div>
+          `;
+
+          const nameInput = header.querySelector('.craft-name-input');
+          nameInput.oninput = (e) => {
+            craft.name = e.target.value;
+            persistCrafts();
+          };
+
+          header.querySelector('.btn-toggle-edit').onclick = () => {
+            if (expandedIds.has(craft.id)) expandedIds.delete(craft.id);
+            else expandedIds.add(craft.id);
+            render();
+          };
+
+          const fetchBtn = header.querySelector('.btn-fetch-craft');
+          fetchBtn.onclick = () => fetchPricesForCraft(craft, fetchBtn);
+
+          header.querySelector('.btn-dup-craft').onclick = () => {
+            const copy = JSON.parse(JSON.stringify(craft));
+            copy.id = 'craft_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+            copy.savedAt = new Date().toISOString();
+            copy.name = `${copy.name} (Copy)`;
+            savedCrafts.unshift(copy);
+            expandedIds.add(copy.id);
+            persistCrafts();
+            render();
+          };
+
+          header.querySelector('.btn-del-craft').onclick = () => {
+            savedCrafts = savedCrafts.filter(c => c.id !== craft.id);
+            expandedIds.delete(craft.id);
+            persistCrafts();
+            render();
+          };
+
+          card.appendChild(header);
+          if (isExpanded) {
+            card.appendChild(buildEditor(card, craft));
+          }
+          updateCraftSummaryDom(card, craft);
+          savedCraftsList.appendChild(card);
+        });
+      }
+
+      searchInput.oninput = (e) => { searchQuery = e.target.value; render(); };
+      sortSelect.onchange = (e) => { sortBy = e.target.value; saveUi(); render(); };
+      expandAllBtn.onclick = () => { savedCrafts.forEach(c => expandedIds.add(c.id)); render(); };
+      collapseAllBtn.onclick = () => { expandedIds.clear(); render(); };
+      clearAllBtn.onclick = () => {
+        if (savedCrafts.length === 0) return;
+        if (!confirm(`Delete all ${savedCrafts.length} saved crafts?`)) return;
+        savedCrafts = [];
+        expandedIds.clear();
+        persistCrafts();
+        render();
+      };
+
+      loadUi();
+      loadCrafts();
+      render();
+    })();
+  </script>
+</body>
+</html>

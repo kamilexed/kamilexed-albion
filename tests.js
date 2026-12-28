@@ -1188,11 +1188,11 @@ const feedModeSim = C.simulateCrafting({
   marketFeeRate: 0.065,
 });
 assert(
-  feedModeSim.totalStationFee === 0 &&
+  feedModeSim.totalStationFee === feeModeSim.totalStationFee &&
   feedModeSim.stationFeedCost === 7 * 4000 &&
-  Math.abs((feedModeSim.netProfit - feeModeSim.netProfit) - (feeModeSim.totalStationFee - feedModeSim.stationFeedCost * 1.025)) < 0.01,
-  'Feed Station mode replaces silver station fee with station food cost (+ buy order fee) in Net Profit',
-  `SilverFee=${feeModeSim.totalStationFee}, FoodCost=${feedModeSim.stationFeedCost}`
+  Math.abs((feeModeSim.netProfit - feedModeSim.netProfit) - (feedModeSim.stationFeedCost * 1.025)) < 0.01,
+  'Feed Station mode keeps Station Fee editable alongside station food cost (+ buy order fee) in Net Profit',
+  `SilverFee=${feedModeSim.totalStationFee}, FoodCost=${feedModeSim.stationFeedCost}`
 );
 
 console.log('\n=====================================================');

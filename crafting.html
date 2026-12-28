@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Albion Online — Crafting Calculator</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚔️</text></svg>">
-  <script src="albion_crafting_rules.js?v=20261228-1"></script>
+  <script src="albion_crafting_rules.js?v=20261228-2"></script>
   <script src="albion_api.js?v=20261119-2"></script>
   <script src="albion_price_store.js?v=20261120-3"></script>
   <style>
@@ -745,14 +745,28 @@
     .btn-secondary:hover { background: var(--surface-hover); border-color: var(--border); }
 
     /* Side Item Prices Panel */
+    .side-price-column {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      height: fit-content;
+      position: sticky;
+      top: 118px;
+    }
+
     .side-price-panel {
       background: var(--surface);
       border: 1.5px solid var(--border);
       border-radius: 12px;
       padding: 14px;
       height: fit-content;
-      position: sticky;
-      top: 118px;
+    }
+
+    .save-craft-box {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
     }
 
     .price-matrix-table {
@@ -917,9 +931,9 @@
         <span class="sidebar-link-icon">💰</span>
         <span class="sidebar-link-label">Prices</span>
       </a>
-      <a href="scanner.html" class="sidebar-link" title="Profit Scanner">
-        <span class="sidebar-link-icon">📊</span>
-        <span class="sidebar-link-label">Scanner</span>
+      <a href="saved_crafts.html" class="sidebar-link" title="Saved Crafts">
+        <span class="sidebar-link-icon">📋</span>
+        <span class="sidebar-link-label">Saved Crafts</span>
       </a>
     </nav>
   </aside>
@@ -978,6 +992,10 @@
 
             <button id="qualityPricingToggle" class="btn-toggle" type="button" title="ON: Weight Q1-Q5 market prices by Quality Roll probability (EV) · OFF: Use a single sell price">
               Quality Pricing: <span style="color: var(--text-muted);">OFF (Single)</span>
+            </button>
+
+            <button id="feedStationToggle" class="btn-toggle" type="button" title="Feed the crafting station with food (counts required food &amp; adds food cost while keeping Station Fee editable)">
+              Feed Station: <span style="color: var(--text-muted);">OFF</span>
             </button>
           </div>
         </div>
@@ -1120,35 +1138,30 @@
               </div>
             </div>
 
-            <!-- Feed Station with Food Option -->
-            <div class="field-box" id="feedStationBox" style="margin-bottom: 12px;">
-              <div class="options-center-row" style="justify-content: space-between; margin-bottom: 0;">
-                <button id="feedStationToggle" type="button" class="btn-toggle" title="Feed your own crafting station with food instead of paying silver station fee / 100 nutrition">
-                  Feed Station: <span style="color: var(--text-muted);">OFF (Silver Fee)</span>
-                </button>
-                <span id="stationFeedEqBadge" style="font-size: 11px; font-family: monospace; color: var(--text-muted);">Pay silver plot fee</span>
+            <!-- Feed Station with Food Panel (Visible when Feed Station is ON in Top Header) -->
+            <div class="field-box" id="feedStationControls" style="display: none; margin-bottom: 12px; border-color: var(--border);">
+              <div class="field-label" style="margin-bottom: 8px;">
+                <span style="color: var(--gold); font-weight: 700;">Feed Station with Food</span>
+                <span id="stationFeedEqBadge" style="font-size: 11px; font-family: monospace; color: var(--gold);">≈ 0 s / 100 Nut.</span>
               </div>
-
-              <div id="feedStationControls" style="display: none; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border-subtle);">
-                <div class="field-row field-row-2" style="margin-bottom: 0;">
-                  <div class="field-box" style="background: var(--surface-well);">
-                    <div class="field-label">
-                      <span>Station Food</span>
-                      <span id="stationFoodNutBadge" style="font-size: 10px; color: var(--gold);">1,512 Nut. (★ 2× Fav)</span>
-                    </div>
-                    <div style="display: flex; align-items: center; gap: 8px;">
-                      <img id="stationFoodIcon" class="item-icon" src="" alt="Station Food" style="width: 30px; height: 30px; flex-shrink: 0;">
-                      <select id="stationFoodSelect" class="field-input"></select>
-                    </div>
+              <div class="field-row field-row-2" style="margin-bottom: 0;">
+                <div class="field-box" style="background: var(--surface-well);">
+                  <div class="field-label">
+                    <span>Station Food</span>
+                    <span id="stationFoodNutBadge" style="font-size: 10px; color: var(--gold);">1,512 Nut. (★ 2× Fav)</span>
                   </div>
-
-                  <div class="field-box" style="background: var(--surface-well);">
-                    <div class="field-label">
-                      <span id="stationFoodPriceLabel">Price per Food</span>
-                      <button type="button" id="stationFoodAgeBadge" class="price-age age-stale" title="Click to refresh food price from Europe AODP">Manual</button>
-                    </div>
-                    <input type="number" id="stationFoodPriceInput" min="0" value="4200" class="field-input" style="color: var(--gold);">
+                  <div style="display: flex; align-items: center; gap: 8px;">
+                    <img id="stationFoodIcon" class="item-icon" src="" alt="Station Food" style="width: 30px; height: 30px; flex-shrink: 0;">
+                    <select id="stationFoodSelect" class="field-input"></select>
                   </div>
+                </div>
+
+                <div class="field-box" style="background: var(--surface-well);">
+                  <div class="field-label">
+                    <span id="stationFoodPriceLabel">Price per Food</span>
+                    <button type="button" id="stationFoodAgeBadge" class="price-age age-stale" title="Click to refresh food price from Europe AODP">Manual</button>
+                  </div>
+                  <input type="number" id="stationFoodPriceInput" min="0" value="4200" class="field-input" style="color: var(--gold);">
                 </div>
               </div>
             </div>
@@ -1423,6 +1436,10 @@
                 <td id="rowFoodCostLabel">Crafting Food Consumed</td>
                 <td id="rowFoodCost" class="text-neg">-0</td>
               </tr>
+              <tr id="rowStationFeedWrapper" style="display: none;">
+                <td id="rowStationFeedLabel">Station Food Fed</td>
+                <td id="rowStationFeed" class="text-neg">-0</td>
+              </tr>
               <tr>
                 <td id="rowStationFeeLabel">Station Nutrition Usage Fee</td>
                 <td id="rowStationFee" class="text-neg">-0</td>
@@ -1453,33 +1470,44 @@
 
       </div>
 
-      <!-- Right Column: Item Prices Side Window -->
-      <aside id="priceMatrixSidebar" class="side-price-panel">
-        <div class="card-header" style="margin-bottom: 10px; padding-bottom: 8px;">
-          <div>
-            <h3 class="card-title" style="font-size: 12px;">Item Prices</h3>
-            <div style="font-size: 10px; color: var(--text-muted);" id="sideResourceName">Broadsword (T4–T8 · Lymhurst · EU)</div>
+      <!-- Right Column: Item Prices Side Window + Save Craft -->
+      <div id="priceMatrixColumn" class="side-price-column">
+        <aside id="priceMatrixSidebar" class="side-price-panel">
+          <div class="card-header" style="margin-bottom: 10px; padding-bottom: 8px;">
+            <div>
+              <h3 class="card-title" style="font-size: 12px;">Item Prices</h3>
+              <div style="font-size: 10px; color: var(--text-muted);" id="sideResourceName">Broadsword (T4–T8 · Lymhurst · EU)</div>
+            </div>
+            <button id="fetchAllPricesBtn" class="btn-action" type="button" style="padding: 5px 11px; font-size: 11px;">
+              Fetch Prices
+            </button>
           </div>
-          <button id="fetchAllPricesBtn" class="btn-action" type="button" style="padding: 5px 11px; font-size: 11px;">
-            Fetch Prices
-          </button>
-        </div>
 
-        <div style="max-height: 75vh; overflow-y: auto; padding-right: 4px;">
-          <table class="price-matrix-table">
-            <thead>
-              <tr>
-                <th>Tier</th>
-                <th id="matrixCol1Header">Mat 1</th>
-                <th id="matrixCol2Header">Mat 2</th>
-                <th id="matrixColArtHeader" style="display: none; color: var(--purple);">Artifact</th>
-                <th id="matrixCol3Header">Crafted</th>
-              </tr>
-            </thead>
-            <tbody id="priceMatrixBody"></tbody>
-          </table>
+          <div style="max-height: 70vh; overflow-y: auto; padding-right: 4px;">
+            <table class="price-matrix-table">
+              <thead>
+                <tr>
+                  <th>Tier</th>
+                  <th id="matrixCol1Header">Mat 1</th>
+                  <th id="matrixCol2Header">Mat 2</th>
+                  <th id="matrixColArtHeader" style="display: none; color: var(--purple);">Artifact</th>
+                  <th id="matrixCol3Header">Crafted</th>
+                </tr>
+              </thead>
+              <tbody id="priceMatrixBody"></tbody>
+            </table>
+          </div>
+        </aside>
+
+        <div class="save-craft-box">
+          <button id="saveCraftBtn" class="btn-action" type="button" style="width: 100%; justify-content: center; padding: 10px 14px; font-size: 13px;">
+            💾 Save Craft
+          </button>
+          <div style="font-size: 11px; color: var(--text-muted); text-align: center; margin-top: 6px;">
+            Snapshot all prices &amp; options to <a href="saved_crafts.html" style="color: var(--accent); text-decoration: none; font-weight: 700;">Saved Crafts</a> (<span id="savedCraftsCountBadge">0</span>)
+          </div>
         </div>
-      </aside>
+      </div>
 
     </div>
   </div>
@@ -1529,6 +1557,7 @@
       const SERVER = 'europe';
       const SESSION_STORAGE_KEY = 'ALBION_CRAFTING_SESSION_V2';
       const SPECS_STORAGE_KEY = 'ALBION_CRAFTING_SPECS_V2';
+      const SAVED_CRAFTS_KEY = 'ALBION_SAVED_CRAFTS_V1';
 
       // State
       let selectedCategory = 'warrior';
@@ -1795,9 +1824,12 @@
       };
       const appliedFeeText = document.getElementById('appliedFeeText');
       const priceMatrixBody = document.getElementById('priceMatrixBody');
+      const priceMatrixColumn = document.getElementById('priceMatrixColumn');
       const priceMatrixSidebar = document.getElementById('priceMatrixSidebar');
       const togglePriceMatrixBtn = document.getElementById('togglePriceMatrixBtn');
       const fetchAllPricesBtn = document.getElementById('fetchAllPricesBtn');
+      const saveCraftBtn = document.getElementById('saveCraftBtn');
+      const savedCraftsCountBadge = document.getElementById('savedCraftsCountBadge');
       const mainLayout = document.getElementById('mainLayout');
       const specsModal = document.getElementById('specsModal');
       const openSpecsBtn = document.getElementById('openSpecsBtn');
@@ -1924,12 +1956,10 @@
           saladBadgeEl.style.color = 'var(--text-muted)';
         }
         stationTaxInput.value = stationTax;
-        stationTaxInput.disabled = feedStation;
-        stationTaxBox.style.opacity = feedStation ? '0.45' : '1';
 
         populateStationFoodSelect();
         feedStationToggle.className = 'btn-toggle' + (feedStation ? ' active' : '');
-        feedStationToggle.innerHTML = `Feed Station: <span style="color: ${feedStation ? 'var(--gold)' : 'var(--text-muted)'};">${feedStation ? 'ON (Feed Food)' : 'OFF (Silver Fee)'}</span>`;
+        feedStationToggle.innerHTML = `Feed Station: <span style="color: ${feedStation ? 'var(--gold)' : 'var(--text-muted)'};">${feedStation ? 'ON' : 'OFF'}</span>`;
         feedStationControls.style.display = feedStation ? 'block' : 'none';
 
         const activeStationFood = getResolvedStationFood();
@@ -2050,7 +2080,7 @@
           }
           if (typeof s.priceMatrixVisible === 'boolean') {
             mainLayout.classList.toggle('has-sidebar', s.priceMatrixVisible);
-            priceMatrixSidebar.style.display = s.priceMatrixVisible ? 'block' : 'none';
+            priceMatrixColumn.style.display = s.priceMatrixVisible ? 'flex' : 'none';
             togglePriceMatrixBtn.className = 'btn-toggle' + (s.priceMatrixVisible ? ' active' : '');
           }
           if (s.prices && typeof s.prices === 'object') {
@@ -2540,9 +2570,99 @@
 
       togglePriceMatrixBtn.onclick = () => {
         const isOpen = mainLayout.classList.toggle('has-sidebar');
-        priceMatrixSidebar.style.display = isOpen ? 'block' : 'none';
+        priceMatrixColumn.style.display = isOpen ? 'flex' : 'none';
         togglePriceMatrixBtn.className = 'btn-toggle' + (isOpen ? ' active' : '');
         saveSession();
+      };
+
+      function loadSavedCraftsList() {
+        try {
+          const raw = localStorage.getItem(SAVED_CRAFTS_KEY);
+          const arr = raw ? JSON.parse(raw) : [];
+          return Array.isArray(arr) ? arr : [];
+        } catch (e) {
+          return [];
+        }
+      }
+
+      function updateSavedCraftsBadge() {
+        const list = loadSavedCraftsList();
+        if (savedCraftsCountBadge) savedCraftsCountBadge.innerText = String(list.length);
+      }
+
+      saveCraftBtn.onclick = () => {
+        const effEnch = selectedItem.supportsEnchant === false ? 0 : selectedEnchant;
+        const m = treeMasteries[selectedTree.id] ?? 100;
+        const sp = itemSpecs[selectedItem.id] ?? 100;
+        const cs = getCrossSpecForItem(selectedItem);
+        const crossSpecFce = C.calculateTreeCrossSpecFCE(itemSpecs, selectedTree.id);
+        const crossSpecQualityBonus = C.calculateTreeQualityCrossSpecBonus(itemSpecs, selectedTree.id);
+        const sMat = selectedItem.secondaryMat ? C.MATERIALS[selectedItem.secondaryMat] : null;
+        const hasArt = Boolean(selectedItem.artifactCode);
+        const activeSalad = C.SALADS.find(sl => sl.id === selectedSaladId) || C.SALADS[0];
+        const hasFood = Boolean(activeSalad && activeSalad.itemId);
+
+        const snapshot = {
+          id: 'craft_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+          savedAt: new Date().toISOString(),
+          name: `T${selectedTier}.${effEnch} ${selectedItem.name}`,
+          category: selectedCategory,
+          treeId: selectedTree.id,
+          itemId: selectedItem.id,
+          tier: selectedTier,
+          enchant: effEnch,
+          cityId: selectedCity.id,
+          hideoutZoneQuality,
+          hideoutPowerLevel,
+          hideoutBiomeMatch,
+          customRRR,
+          dailyBonus,
+          hasPremium,
+          buyOrderType,
+          orderType,
+          directTrade,
+          useFocus,
+          compound,
+          useJournals,
+          quantity,
+          stationTax,
+          feedStation,
+          stationFoodId: selectedStationFoodId,
+          saladId: selectedSaladId,
+          useQualityPricing,
+          mastery: m,
+          spec: sp,
+          crossSpec: cs,
+          crossSpecFce,
+          crossSpecQualityBonus,
+          prices: {
+            primaryMatPrice: Math.max(0, Number(primaryMatPriceInput.value) || 0),
+            secondaryMatPrice: sMat ? Math.max(0, Number(secondaryMatPriceInput.value) || 0) : 0,
+            artifactPrice: hasArt ? Math.max(0, Number(artifactPriceInput.value) || 0) : 0,
+            emptyJournalPrice: Math.max(0, Number(emptyJournalPriceInput.value) || 0),
+            fullJournalPrice: Math.max(0, Number(fullJournalPriceInput.value) || 0),
+            saladPrice: hasFood ? Math.max(0, Number(saladPriceInput.value) || 0) : 0,
+            stationFoodPrice: Math.max(0, Number(stationFoodPriceInput.value) || 0),
+            outputPrice: Math.max(0, Number(outputPriceInput.value) || 0),
+            qualityPrices: {
+              1: Math.max(0, Number(qPriceInputs[1].value) || 0),
+              2: Math.max(0, Number(qPriceInputs[2].value) || 0),
+              3: Math.max(0, Number(qPriceInputs[3].value) || 0),
+              4: Math.max(0, Number(qPriceInputs[4].value) || 0),
+              5: Math.max(0, Number(qPriceInputs[5].value) || 0),
+            },
+          },
+        };
+
+        const list = loadSavedCraftsList();
+        list.unshift(snapshot);
+        try {
+          localStorage.setItem(SAVED_CRAFTS_KEY, JSON.stringify(list));
+        } catch (e) {}
+        updateSavedCraftsBadge();
+
+        saveCraftBtn.innerText = '✓ Saved to Saved Crafts!';
+        setTimeout(() => { saveCraftBtn.innerText = '💾 Save Craft'; }, 1800);
       };
 
       // Specs Modal (Per-Tree Mastery + Per-Item Specs with automatic Cross-Spec calculation)
@@ -3043,9 +3163,7 @@
         // Card 2 Badges
         const sfm = sim.stationFoodMetrics;
         document.getElementById('rrrBadge').innerText = `${sim.rrr.percentage.toFixed(1)}%`;
-        document.getElementById('feePerCraftBadge').innerText = feedStation
-          ? 'Feeding Food'
-          : `${Math.round(sim.stationFeePerCraft).toLocaleString()} s/craft`;
+        document.getElementById('feePerCraftBadge').innerText = `${Math.round(sim.stationFeePerCraft).toLocaleString()} s/craft`;
         if (feedStation && sfm && sfm.effectiveNutritionPerFood > 0) {
           const eqPer100 = (curStationFoodPrice / sfm.effectiveNutritionPerFood) * 100;
           stationFeedEqBadge.innerText = `≈ ${Math.round(eqPer100).toLocaleString()} s / 100 Nut.`;
@@ -3269,14 +3387,16 @@
           document.getElementById('rowFoodCostWrapper').style.display = 'none';
         }
 
-        if (feedStation) {
-          document.getElementById('rowStationFeeLabel').innerText =
+        if (feedStation && sim.stationFeedCost > 0) {
+          document.getElementById('rowStationFeedWrapper').style.display = 'table-row';
+          document.getElementById('rowStationFeedLabel').innerText =
             `Station Food Fed (${sfm.foodNeeded.toLocaleString()}× ${sfm.food.name} × ${curStationFoodPrice.toLocaleString()} s · ${Math.round(sfm.totalNutritionNeeded).toLocaleString()} Nut.)`;
-          document.getElementById('rowStationFee').innerText = `-${Math.round(sim.stationFeedCost).toLocaleString()}`;
+          document.getElementById('rowStationFeed').innerText = `-${Math.round(sim.stationFeedCost).toLocaleString()}`;
         } else {
-          document.getElementById('rowStationFeeLabel').innerText = 'Station Nutrition Usage Fee';
-          document.getElementById('rowStationFee').innerText = `-${Math.round(sim.totalStationFee).toLocaleString()}`;
+          document.getElementById('rowStationFeedWrapper').style.display = 'none';
         }
+        document.getElementById('rowStationFeeLabel').innerText = 'Station Nutrition Usage Fee';
+        document.getElementById('rowStationFee').innerText = `-${Math.round(sim.totalStationFee).toLocaleString()}`;
         document.getElementById('rowTotalCost').innerText = `-${Math.round(sim.totalProductionCost).toLocaleString()}`;
         document.getElementById('rowItemRevenueLabel').innerText = useQualityPricing
           ? `Gross Crafted ${selectedItem.name} Sales (${sim.totalCrafts.toLocaleString()} × ~${Math.round(sim.expectedUnitSellPrice).toLocaleString()} EV s)`
@@ -3360,6 +3480,7 @@ ${useFocus ? `Focus Used:  ${sim.totalFocusCost.toLocaleString()} FP (${sim.silv
       }
       syncControlsUI();
       syncCurrentItemPrices();
+      updateSavedCraftsBadge();
       render();
       renderPriceMatrix();
 

@@ -1170,15 +1170,13 @@
       const stationFeedCost = isFeedingStation
         ? stationFoodMetrics.foodNeeded * stationFoodUnitPrice
         : 0;
-      const stationFeePerCraft = isFeedingStation
-        ? 0
-        : calculateCraftingStationFee({
-            item,
-            tier: safeTier,
-            enchantment: safeEnchant,
-            feePer100Nutrition,
-          });
-      const totalStationFee = isFeedingStation ? 0 : totalCrafts * stationFeePerCraft;
+      const stationFeePerCraft = calculateCraftingStationFee({
+        item,
+        tier: safeTier,
+        enchantment: safeEnchant,
+        feePer100Nutrition,
+      });
+      const totalStationFee = totalCrafts * stationFeePerCraft;
 
       // Focus Cost
       const exactFocusPerCraft = useFocus
