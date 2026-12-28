@@ -1131,6 +1131,70 @@ assert(
   `EV=${manualEv.toFixed(1)}s vs Single=10000s`
 );
 
+// Verify Station Food Feeding & Favorite Food 2x Nutrition Math
+const whisperingBow = C.ITEMS.find(i => i.id === 'whispering_bow'); // hunter, 32 mats
+const sfAutoHunter = C.calculateStationFoodMetrics({
+  item: whisperingBow,
+  tier: 8,
+  enchantment: 0,
+  totalCrafts: 10,
+  stationFoodId: 'auto',
+});
+// T8.0 32 mats -> IV = 32 * 256 = 8192 -> Nut/craft = 8192 * 0.1125 = 921.6 -> 10 crafts = 9216 Nut -> / 1512 = 6.095 -> ceil = 7
+assert(
+  sfAutoHunter.food.id === 'T6_MEAL_SALAD' &&
+  sfAutoHunter.isFavorite === true &&
+  sfAutoHunter.effectiveNutritionPerFood === 1512 &&
+  Math.abs(sfAutoHunter.totalNutritionNeeded - 9216) < 0.01 &&
+  sfAutoHunter.foodNeeded === 7,
+  'Hunter Lodge auto-selects Potato Salad (1,512 Nut. 2x Fav) and computes exact station food count needed',
+  `Food=${sfAutoHunter.food.name}, Nut=${sfAutoHunter.totalNutritionNeeded}, Needed=${sfAutoHunter.foodNeeded}`
+);
+
+const feeModeSim = C.simulateCrafting({
+  itemId: 'whispering_bow',
+  tier: 8,
+  enchantment: 0,
+  cityId: 'Hideout',
+  useFocus: false,
+  compound: false,
+  useJournals: false,
+  quantity: 10,
+  feePer100Nutrition: 400,
+  feedStation: false,
+  primaryMatPrice: 5000,
+  artifactPrice: 50000,
+  outputPrice: 400000,
+  buyFeeRate: 0.025,
+  marketFeeRate: 0.065,
+});
+const feedModeSim = C.simulateCrafting({
+  itemId: 'whispering_bow',
+  tier: 8,
+  enchantment: 0,
+  cityId: 'Hideout',
+  useFocus: false,
+  compound: false,
+  useJournals: false,
+  quantity: 10,
+  feePer100Nutrition: 400,
+  feedStation: true,
+  stationFoodId: 'auto',
+  stationFoodPrice: 4000,
+  primaryMatPrice: 5000,
+  artifactPrice: 50000,
+  outputPrice: 400000,
+  buyFeeRate: 0.025,
+  marketFeeRate: 0.065,
+});
+assert(
+  feedModeSim.totalStationFee === 0 &&
+  feedModeSim.stationFeedCost === 7 * 4000 &&
+  Math.abs((feedModeSim.netProfit - feeModeSim.netProfit) - (feeModeSim.totalStationFee - feedModeSim.stationFeedCost * 1.025)) < 0.01,
+  'Feed Station mode replaces silver station fee with station food cost (+ buy order fee) in Net Profit',
+  `SilverFee=${feeModeSim.totalStationFee}, FoodCost=${feedModeSim.stationFeedCost}`
+);
+
 console.log('\n=====================================================');
 console.log(`TEST RESULTS: ${passedCount} PASSED, ${failedCount} FAILED`);
 console.log('=====================================================');

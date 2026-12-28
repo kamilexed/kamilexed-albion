@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Albion Online — Crafting Calculator</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚔️</text></svg>">
-  <script src="albion_crafting_rules.js?v=20261123-3"></script>
+  <script src="albion_crafting_rules.js?v=20261228-1"></script>
   <script src="albion_api.js?v=20261119-2"></script>
   <script src="albion_price_store.js?v=20261120-3"></script>
   <style>
@@ -1111,12 +1111,45 @@
                 </select>
               </div>
 
-              <div class="field-box">
+              <div class="field-box" id="stationTaxBox">
                 <div class="field-label">
                   <span>Station Fee / 100 Nut.</span>
                   <span id="feePerCraftBadge" style="font-size: 10px; color: var(--accent);">0 s/craft</span>
                 </div>
                 <input type="number" id="stationTaxInput" min="0" value="400" class="field-input">
+              </div>
+            </div>
+
+            <!-- Feed Station with Food Option -->
+            <div class="field-box" id="feedStationBox" style="margin-bottom: 12px;">
+              <div class="options-center-row" style="justify-content: space-between; margin-bottom: 0;">
+                <button id="feedStationToggle" type="button" class="btn-toggle" title="Feed your own crafting station with food instead of paying silver station fee / 100 nutrition">
+                  Feed Station: <span style="color: var(--text-muted);">OFF (Silver Fee)</span>
+                </button>
+                <span id="stationFeedEqBadge" style="font-size: 11px; font-family: monospace; color: var(--text-muted);">Pay silver plot fee</span>
+              </div>
+
+              <div id="feedStationControls" style="display: none; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border-subtle);">
+                <div class="field-row field-row-2" style="margin-bottom: 0;">
+                  <div class="field-box" style="background: var(--surface-well);">
+                    <div class="field-label">
+                      <span>Station Food</span>
+                      <span id="stationFoodNutBadge" style="font-size: 10px; color: var(--gold);">1,512 Nut. (★ 2× Fav)</span>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                      <img id="stationFoodIcon" class="item-icon" src="" alt="Station Food" style="width: 30px; height: 30px; flex-shrink: 0;">
+                      <select id="stationFoodSelect" class="field-input"></select>
+                    </div>
+                  </div>
+
+                  <div class="field-box" style="background: var(--surface-well);">
+                    <div class="field-label">
+                      <span id="stationFoodPriceLabel">Price per Food</span>
+                      <button type="button" id="stationFoodAgeBadge" class="price-age age-stale" title="Click to refresh food price from Europe AODP">Manual</button>
+                    </div>
+                    <input type="number" id="stationFoodPriceInput" min="0" value="4200" class="field-input" style="color: var(--gold);">
+                  </div>
+                </div>
               </div>
             </div>
 
@@ -1325,6 +1358,14 @@
             </div>
             <div id="fameTotalSub" class="kpi-sub">Total: 0 Fame</div>
           </div>
+
+          <div class="kpi-card">
+            <div class="kpi-label">Station Food Needed</div>
+            <div id="stationFoodNeededVal" class="kpi-val" style="color: var(--gold);" data-tooltip="Amount of station food required to supply the total crafting nutrition for this batch (Favorite station food gives 2× nutrition)">
+              0 Food
+            </div>
+            <div id="stationFoodNeededSub" class="kpi-sub">0 Nut. required</div>
+          </div>
         </div>
 
         <!-- Quality Roll Chances Card -->
@@ -1383,7 +1424,7 @@
                 <td id="rowFoodCost" class="text-neg">-0</td>
               </tr>
               <tr>
-                <td>Station Nutrition Usage Fee</td>
+                <td id="rowStationFeeLabel">Station Nutrition Usage Fee</td>
                 <td id="rowStationFee" class="text-neg">-0</td>
               </tr>
               <tr style="background: var(--surface-alt); font-weight: 800;">
@@ -1506,6 +1547,8 @@
       let dailyBonus = 0;
       let selectedSaladId = 'none';
       let useQualityPricing = false;
+      let feedStation = false;
+      let selectedStationFoodId = 'auto';
       let stationTax = 400;
       let quantity = 10;
       let customRRR = 24.8;
@@ -1608,6 +1651,15 @@
             });
           }
         });
+
+        C.STATION_FOODS.forEach(sf => {
+          if (sf.itemId && !priceStore.has(sf.itemId)) {
+            priceStore.set(sf.itemId, {
+              price: sf.defaultPrice || 2500,
+              age: { text: 'Est.', category: 'moderate' },
+            });
+          }
+        });
       }
       seedDefaultPrices();
 
@@ -1655,7 +1707,48 @@
       const saladSelect = document.getElementById('saladSelect');
       const foodTopSelect = document.getElementById('foodTopSelect');
       const qualityPricingToggle = document.getElementById('qualityPricingToggle');
+      const stationTaxBox = document.getElementById('stationTaxBox');
       const stationTaxInput = document.getElementById('stationTaxInput');
+      const feedStationToggle = document.getElementById('feedStationToggle');
+      const feedStationControls = document.getElementById('feedStationControls');
+      const stationFoodSelect = document.getElementById('stationFoodSelect');
+      const stationFoodIcon = document.getElementById('stationFoodIcon');
+      const stationFoodNutBadge = document.getElementById('stationFoodNutBadge');
+      const stationFeedEqBadge = document.getElementById('stationFeedEqBadge');
+      const stationFoodPriceInput = document.getElementById('stationFoodPriceInput');
+      const stationFoodAgeBadge = document.getElementById('stationFoodAgeBadge');
+
+      function getResolvedStationFood() {
+        const favId = C.STATION_FAVORITE_FOOD[selectedCategory] || 'T6_MEAL_STEW';
+        const id = (!selectedStationFoodId || selectedStationFoodId === 'auto') ? favId : selectedStationFoodId;
+        return C.STATION_FOODS.find(f => f.id === id)
+          || C.STATION_FOODS.find(f => f.id === favId)
+          || C.STATION_FOODS[0];
+      }
+
+      function populateStationFoodSelect() {
+        const favId = C.STATION_FAVORITE_FOOD[selectedCategory] || 'T6_MEAL_STEW';
+        const favObj = C.STATION_FOODS.find(f => f.id === favId) || C.STATION_FOODS[0];
+        stationFoodSelect.innerHTML = '';
+
+        const autoOpt = document.createElement('option');
+        autoOpt.value = 'auto';
+        autoOpt.textContent = `★ Auto Favorite: ${favObj.name} (${(favObj.nutrition * 2).toLocaleString()} Nut.)`;
+        stationFoodSelect.appendChild(autoOpt);
+
+        C.STATION_FOODS.forEach(sf => {
+          const isFav = sf.favoriteFor === selectedCategory;
+          const effNut = sf.nutrition * (isFav ? 2 : 1);
+          const opt = document.createElement('option');
+          opt.value = sf.id;
+          opt.textContent = isFav
+            ? `★ ${sf.name} (${effNut.toLocaleString()} Nut. · 2× Fav)`
+            : `${sf.name} (${effNut.toLocaleString()} Nut.)`;
+          stationFoodSelect.appendChild(opt);
+        });
+        stationFoodSelect.value = selectedStationFoodId;
+      }
+      populateStationFoodSelect();
 
       C.SALADS.forEach(s => {
         const opt1 = document.createElement('option');
@@ -1730,6 +1823,7 @@
       }
 
       bindNonNegativeInput(stationTaxInput, 0);
+      bindNonNegativeInput(stationFoodPriceInput, 0);
       bindNonNegativeInput(quantityInput, 1);
       bindNonNegativeInput(customRRRInput, 0);
       bindNonNegativeInput(primaryMatPriceInput, 0);
@@ -1830,6 +1924,23 @@
           saladBadgeEl.style.color = 'var(--text-muted)';
         }
         stationTaxInput.value = stationTax;
+        stationTaxInput.disabled = feedStation;
+        stationTaxBox.style.opacity = feedStation ? '0.45' : '1';
+
+        populateStationFoodSelect();
+        feedStationToggle.className = 'btn-toggle' + (feedStation ? ' active' : '');
+        feedStationToggle.innerHTML = `Feed Station: <span style="color: ${feedStation ? 'var(--gold)' : 'var(--text-muted)'};">${feedStation ? 'ON (Feed Food)' : 'OFF (Silver Fee)'}</span>`;
+        feedStationControls.style.display = feedStation ? 'block' : 'none';
+
+        const activeStationFood = getResolvedStationFood();
+        const isStationFoodFav = activeStationFood.favoriteFor === selectedCategory;
+        const effStationNut = activeStationFood.nutrition * (isStationFoodFav ? 2 : 1);
+        stationFoodIcon.src = C.getRenderUrl(activeStationFood.itemId, 1, 48);
+        stationFoodNutBadge.innerText = isStationFoodFav
+          ? `${effStationNut.toLocaleString()} Nut. (★ 2× Fav)`
+          : `${effStationNut.toLocaleString()} Nut.`;
+        stationFoodNutBadge.style.color = isStationFoodFav ? 'var(--gold)' : 'var(--text-muted)';
+
         quantityInput.value = quantity;
         customRRRInput.value = customRRR;
       }
@@ -1859,6 +1970,8 @@
             dailyBonus,
             saladId: selectedSaladId,
             useQualityPricing,
+            feedStation,
+            stationFoodId: selectedStationFoodId,
             stationTax,
             quantity,
             customRRR,
@@ -1915,6 +2028,10 @@
           if ([0, 10, 20].includes(Number(s.dailyBonus))) dailyBonus = Number(s.dailyBonus);
           if (s.saladId && C.SALADS.some(sl => sl.id === s.saladId)) selectedSaladId = s.saladId;
           if (typeof s.useQualityPricing === 'boolean') useQualityPricing = s.useQualityPricing;
+          if (typeof s.feedStation === 'boolean') feedStation = s.feedStation;
+          if (s.stationFoodId && (s.stationFoodId === 'auto' || C.STATION_FOODS.some(f => f.id === s.stationFoodId))) {
+            selectedStationFoodId = s.stationFoodId;
+          }
           if (typeof s.stationTax === 'number' && !Number.isNaN(s.stationTax)) stationTax = Math.max(0, s.stationTax);
           if (typeof s.quantity === 'number' && !Number.isNaN(s.quantity)) quantity = Math.max(1, Math.round(s.quantity));
           if (typeof s.customRRR === 'number' && !Number.isNaN(s.customRRR)) customRRR = Math.min(Math.max(0, s.customRRR), 95);
@@ -2256,6 +2373,15 @@
           sb.className = 'price-age age-' + se.age.category;
           sb.onclick = () => refreshSingleItemPrice(activeSaladObj.itemId, sb);
         }
+
+        const activeStationFoodObj = getResolvedStationFood();
+        if (activeStationFoodObj && activeStationFoodObj.itemId && priceStore.has(activeStationFoodObj.itemId)) {
+          const sfe = priceStore.get(activeStationFoodObj.itemId);
+          stationFoodPriceInput.value = sfe.price;
+          stationFoodAgeBadge.innerText = sfe.age.text;
+          stationFoodAgeBadge.className = 'price-age age-' + sfe.age.category;
+          stationFoodAgeBadge.onclick = () => refreshSingleItemPrice(activeStationFoodObj.itemId, stationFoodAgeBadge);
+        }
       }
 
       // Top Island & Options Event Handlers
@@ -2290,6 +2416,24 @@
       stationTaxInput.oninput = (e) => {
         if (parseFloat(e.target.value) < 0) e.target.value = 0;
         stationTax = Math.max(0, parseFloat(e.target.value) || 0);
+        render();
+      };
+      feedStationToggle.onclick = () => {
+        feedStation = !feedStation;
+        syncControlsUI();
+        syncCurrentItemPrices();
+        render();
+      };
+      stationFoodSelect.onchange = (e) => {
+        selectedStationFoodId = e.target.value || 'auto';
+        syncControlsUI();
+        syncCurrentItemPrices();
+        render();
+      };
+      stationFoodPriceInput.oninput = (e) => {
+        if (parseFloat(e.target.value) < 0) e.target.value = 0;
+        const sf = getResolvedStationFood();
+        if (sf && sf.itemId) setItemPrice(sf.itemId, e.target.value);
         render();
       };
       quantityInput.oninput = (e) => {
@@ -2562,6 +2706,8 @@
         try {
           const activeSaladFetch = C.SALADS.find(sl => sl.id === selectedSaladId);
           if (activeSaladFetch && activeSaladFetch.itemId) idSet.add(activeSaladFetch.itemId);
+          const activeStationFoodFetch = getResolvedStationFood();
+          if (activeStationFoodFetch && activeStationFoodFetch.itemId) idSet.add(activeStationFoodFetch.itemId);
           const loc = !['Hideout', 'Island', 'Custom'].includes(selectedCity.id) ? selectedCity.name : '';
           const res = await API.fetchPrices({
             server: SERVER,
@@ -2788,6 +2934,7 @@
         const curFullJournalPrice = Number(fullJournalPriceInput.value) || 0;
         const hasFood = Boolean(activeSalad && activeSalad.itemId);
         const curSaladPrice = hasFood ? (Number(saladPriceInput.value) || 0) : 0;
+        const curStationFoodPrice = Number(stationFoodPriceInput.value) || 0;
         const curOutputPrice = Number(outputPriceInput.value) || 0;
         const curQualityPrices = {
           1: Number(qPriceInputs[1].value) || 0,
@@ -2821,6 +2968,9 @@
           saladSpeedPct: activeSalad ? activeSalad.speedPct : 0,
           saladPrice: curSaladPrice,
           feePer100Nutrition: stationTax,
+          feedStation,
+          stationFoodId: selectedStationFoodId,
+          stationFoodPrice: curStationFoodPrice,
           primaryMatPrice: curPrimaryPrice,
           secondaryMatPrice: curSecondaryPrice,
           artifactPrice: curArtifactPrice,
@@ -2891,8 +3041,19 @@
           `Fame: ${jMetrics.famePerCraft.toLocaleString()} / craft · Fills ${jMetrics.journalsPerCraft.toFixed(2)}x ${ids.journalName} (0% RRR on Artifacts & Journals)`;
 
         // Card 2 Badges
+        const sfm = sim.stationFoodMetrics;
         document.getElementById('rrrBadge').innerText = `${sim.rrr.percentage.toFixed(1)}%`;
-        document.getElementById('feePerCraftBadge').innerText = `${Math.round(sim.stationFeePerCraft).toLocaleString()} s/craft`;
+        document.getElementById('feePerCraftBadge').innerText = feedStation
+          ? 'Feeding Food'
+          : `${Math.round(sim.stationFeePerCraft).toLocaleString()} s/craft`;
+        if (feedStation && sfm && sfm.effectiveNutritionPerFood > 0) {
+          const eqPer100 = (curStationFoodPrice / sfm.effectiveNutritionPerFood) * 100;
+          stationFeedEqBadge.innerText = `≈ ${Math.round(eqPer100).toLocaleString()} s / 100 Nut.`;
+          stationFeedEqBadge.style.color = 'var(--gold)';
+        } else {
+          stationFeedEqBadge.innerText = 'Pay silver plot fee';
+          stationFeedEqBadge.style.color = 'var(--text-muted)';
+        }
         document.getElementById('focusCostVal').innerText = `${sim.focusPerCraft.toLocaleString()} FP`;
 
         // Card 3 Input Boxes & Labels
@@ -2998,6 +3159,16 @@
           ? `Total: ${totalGainedFame.toLocaleString()} (${Math.round(baseFamePerCraft).toLocaleString()} base · +50% Prem)`
           : `Total: ${totalGainedFame.toLocaleString()} (Base fame)`;
 
+        // Station Food Needed KPI Card
+        const shortFoodName = sfm.food.name.replace(/^T\d+\s+/, '');
+        document.getElementById('stationFoodNeededVal').innerText =
+          `${sfm.foodNeeded.toLocaleString()} ${shortFoodName}`;
+        const exactFoodStr = sfm.exactFoodNeeded.toFixed(1);
+        const totalNutStr = Math.round(sfm.totalNutritionNeeded).toLocaleString();
+        document.getElementById('stationFoodNeededSub').innerText = feedStation
+          ? `${exactFoodStr} exact · ${totalNutStr} Nut. · Cost: ${Math.round(sim.stationFeedCost).toLocaleString()} s`
+          : `${exactFoodStr} exact · ${totalNutStr} Nut.${sfm.isFavorite ? ' (★ 2× Fav)' : ''} · Feed OFF`;
+
         // Quality Roll Chances Card
         const qc = sim.qualityChances;
         const qSummaryEl = document.getElementById('qualityBonusSummary');
@@ -3098,7 +3269,14 @@
           document.getElementById('rowFoodCostWrapper').style.display = 'none';
         }
 
-        document.getElementById('rowStationFee').innerText = `-${Math.round(sim.totalStationFee).toLocaleString()}`;
+        if (feedStation) {
+          document.getElementById('rowStationFeeLabel').innerText =
+            `Station Food Fed (${sfm.foodNeeded.toLocaleString()}× ${sfm.food.name} × ${curStationFoodPrice.toLocaleString()} s · ${Math.round(sfm.totalNutritionNeeded).toLocaleString()} Nut.)`;
+          document.getElementById('rowStationFee').innerText = `-${Math.round(sim.stationFeedCost).toLocaleString()}`;
+        } else {
+          document.getElementById('rowStationFeeLabel').innerText = 'Station Nutrition Usage Fee';
+          document.getElementById('rowStationFee').innerText = `-${Math.round(sim.totalStationFee).toLocaleString()}`;
+        }
         document.getElementById('rowTotalCost').innerText = `-${Math.round(sim.totalProductionCost).toLocaleString()}`;
         document.getElementById('rowItemRevenueLabel').innerText = useQualityPricing
           ? `Gross Crafted ${selectedItem.name} Sales (${sim.totalCrafts.toLocaleString()} × ~${Math.round(sim.expectedUnitSellPrice).toLocaleString()} EV s)`

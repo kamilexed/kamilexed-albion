@@ -79,6 +79,36 @@
     ];
 
     /**
+     * Crafting Station Favorite Foods (grant 2x Nutrition when fed to matching station).
+     */
+    const STATION_FAVORITE_FOOD = {
+      warrior: 'T6_MEAL_STEW',
+      hunter: 'T6_MEAL_SALAD',
+      mage: 'T6_MEAL_SANDWICH',
+      toolmaker: 'T4_MEAL_SALAD',
+    };
+
+    /**
+     * Common Albion Online foods used to feed crafting stations (base nutrition verified from items.json).
+     */
+    const STATION_FOODS = [
+      { id: 'T6_MEAL_STEW', itemId: 'T6_MEAL_STEW', name: 'T6 Mutton Stew', tier: 6, nutrition: 272, favoriteFor: 'warrior', defaultPrice: 2800 },
+      { id: 'T6_MEAL_SALAD', itemId: 'T6_MEAL_SALAD', name: 'T6 Potato Salad', tier: 6, nutrition: 756, favoriteFor: 'hunter', defaultPrice: 4200 },
+      { id: 'T6_MEAL_SANDWICH', itemId: 'T6_MEAL_SANDWICH', name: 'T6 Mutton Sandwich', tier: 6, nutrition: 243, favoriteFor: 'mage', defaultPrice: 2400 },
+      { id: 'T4_MEAL_SALAD', itemId: 'T4_MEAL_SALAD', name: 'T4 Turnip Salad', tier: 4, nutrition: 252, favoriteFor: 'toolmaker', defaultPrice: 2200 },
+      { id: 'T1_MEAL_SOUP', itemId: 'T1_MEAL_SOUP', name: 'T1 Carrot Soup', tier: 1, nutrition: 29, favoriteFor: null, defaultPrice: 320 },
+      { id: 'T2_MEAL_SALAD', itemId: 'T2_MEAL_SALAD', name: 'T2 Bean Salad', tier: 2, nutrition: 84, favoriteFor: null, defaultPrice: 900 },
+      { id: 'T3_MEAL_SOUP', itemId: 'T3_MEAL_SOUP', name: 'T3 Wheat Soup', tier: 3, nutrition: 86, favoriteFor: null, defaultPrice: 850 },
+      { id: 'T3_MEAL_PIE', itemId: 'T3_MEAL_PIE', name: 'T3 Chicken Pie', tier: 3, nutrition: 81, favoriteFor: null, defaultPrice: 900 },
+      { id: 'T5_MEAL_SOUP', itemId: 'T5_MEAL_SOUP', name: 'T5 Cabbage Soup', tier: 5, nutrition: 259, favoriteFor: null, defaultPrice: 2400 },
+      { id: 'T5_MEAL_PIE', itemId: 'T5_MEAL_PIE', name: 'T5 Goose Pie', tier: 5, nutrition: 243, favoriteFor: null, defaultPrice: 2300 },
+      { id: 'T7_MEAL_PIE', itemId: 'T7_MEAL_PIE', name: 'T7 Pork Pie', tier: 7, nutrition: 729, favoriteFor: null, defaultPrice: 4500 },
+      { id: 'T7_MEAL_OMELETTE', itemId: 'T7_MEAL_OMELETTE', name: 'T7 Pork Omelette', tier: 7, nutrition: 243, favoriteFor: null, defaultPrice: 2800 },
+      { id: 'T8_MEAL_STEW', itemId: 'T8_MEAL_STEW', name: 'T8 Beef Stew', tier: 8, nutrition: 816, favoriteFor: null, defaultPrice: 5200 },
+      { id: 'T8_MEAL_SANDWICH', itemId: 'T8_MEAL_SANDWICH', name: 'T8 Beef Sandwich', tier: 8, nutrition: 729, favoriteFor: null, defaultPrice: 4800 },
+    ];
+
+    /**
      * Verified base roll weights from gamedata.xml (<CraftingQualityChances>):
      * 689 Normal, 250 Good, 50 Outstanding, 10 Excellent, 1 Masterpiece (total 1,000).
      */
@@ -853,6 +883,50 @@
       };
     }
 
+    function calculateCraftingNutritionPerCraft({ item, tier = 4, enchantment = 0 }) {
+      const t = Math.min(Math.max(Number(tier) || 4, 4), 8);
+      const e = item && item.supportsEnchant === false
+        ? 0
+        : Math.min(Math.max(Number(enchantment) || 0, 0), 4);
+      const effTier = Math.min(Math.max(t + e, 4), 12);
+      const totalMats = getTotalMaterialsPerCraft(item);
+      const itemValue = totalMats * Math.pow(2, effTier);
+      return itemValue * 0.1125;
+    }
+
+    function calculateStationFoodMetrics({
+      item,
+      tier = 4,
+      enchantment = 0,
+      totalCrafts = 1,
+      stationFoodId = 'auto',
+    }) {
+      const nutritionPerCraft = calculateCraftingNutritionPerCraft({ item, tier, enchantment });
+      const crafts = Math.max(0, Number(totalCrafts) || 0);
+      const totalNutritionNeeded = crafts * nutritionPerCraft;
+      const favId = (item && STATION_FAVORITE_FOOD[item.category]) || 'T6_MEAL_STEW';
+      const resolvedId = (!stationFoodId || stationFoodId === 'auto') ? favId : stationFoodId;
+      const foodObj = STATION_FOODS.find((f) => f.id === resolvedId)
+        || STATION_FOODS.find((f) => f.id === favId)
+        || STATION_FOODS[0];
+      const isFavorite = Boolean(item && foodObj.favoriteFor === item.category);
+      const effectiveNutritionPerFood = foodObj.nutrition * (isFavorite ? 2 : 1);
+      const exactFoodNeeded = effectiveNutritionPerFood > 0
+        ? totalNutritionNeeded / effectiveNutritionPerFood
+        : 0;
+      const foodNeeded = totalNutritionNeeded > 0 ? Math.ceil(exactFoodNeeded) : 0;
+
+      return {
+        food: foodObj,
+        isFavorite,
+        nutritionPerCraft,
+        totalNutritionNeeded,
+        effectiveNutritionPerFood,
+        exactFoodNeeded,
+        foodNeeded,
+      };
+    }
+
     function calculateCraftingStationFee({
       item,
       tier = 4,
@@ -861,14 +935,7 @@
     }) {
       const fee = Math.max(0, Number(feePer100Nutrition) || 0);
       if (fee <= 0) return 0;
-      const t = Math.min(Math.max(Number(tier) || 4, 4), 8);
-      const e = item && item.supportsEnchant === false
-        ? 0
-        : Math.min(Math.max(Number(enchantment) || 0, 0), 4);
-      const effTier = Math.min(Math.max(t + e, 4), 12);
-      const totalMats = getTotalMaterialsPerCraft(item);
-      const itemValue = totalMats * Math.pow(2, effTier);
-      const nutrition = itemValue * 0.1125;
+      const nutrition = calculateCraftingNutritionPerCraft({ item, tier, enchantment });
       return Math.ceil((nutrition / 100) * fee);
     }
 
@@ -1027,6 +1094,9 @@
       saladSpeedPct = null,
       saladPrice = 0,
       feePer100Nutrition = 400,
+      feedStation = false,
+      stationFoodId = 'auto',
+      stationFoodPrice = 0,
       primaryMatPrice = 300,
       secondaryMatPrice = 300,
       artifactPrice = 0,
@@ -1087,14 +1157,28 @@
       const artifactsLeftover = 0;
       const artifactPurchaseCost = artifactsBought * artUnitPrice;
 
-      // Station Fee
-      const stationFeePerCraft = calculateCraftingStationFee({
+      // Station Fee vs Feeding Station with Food
+      const stationFoodMetrics = calculateStationFoodMetrics({
         item,
         tier: safeTier,
         enchantment: safeEnchant,
-        feePer100Nutrition,
+        totalCrafts,
+        stationFoodId,
       });
-      const totalStationFee = totalCrafts * stationFeePerCraft;
+      const stationFoodUnitPrice = Math.max(0, Number(stationFoodPrice) || 0);
+      const isFeedingStation = Boolean(feedStation);
+      const stationFeedCost = isFeedingStation
+        ? stationFoodMetrics.foodNeeded * stationFoodUnitPrice
+        : 0;
+      const stationFeePerCraft = isFeedingStation
+        ? 0
+        : calculateCraftingStationFee({
+            item,
+            tier: safeTier,
+            enchantment: safeEnchant,
+            feePer100Nutrition,
+          });
+      const totalStationFee = isFeedingStation ? 0 : totalCrafts * stationFeePerCraft;
 
       // Focus Cost
       const exactFocusPerCraft = useFocus
@@ -1158,8 +1242,8 @@
         saladBonus: effSaladBonus,
       });
 
-      // Buy Order Setup Fees (on net consumed materials + artifacts + empty journals + crafting food)
-      const totalNetMaterialPurchase = netPrimaryCost + netSecondaryCost + artifactPurchaseCost + journalPurchaseCost + foodPurchaseCost;
+      // Buy Order Setup Fees (on net consumed materials + artifacts + empty journals + crafting food + station feed food)
+      const totalNetMaterialPurchase = netPrimaryCost + netSecondaryCost + artifactPurchaseCost + journalPurchaseCost + foodPurchaseCost + stationFeedCost;
       const totalBuyOrderFee = totalNetMaterialPurchase * buyFeeRate;
 
       // Output Revenue & Sales Tax (Quality-Weighted EV vs Single Sell Price)
@@ -1188,6 +1272,7 @@
         artifactPurchaseCost +
         journalPurchaseCost +
         foodPurchaseCost +
+        stationFeedCost +
         totalBuyOrderFee +
         totalStationFee;
       const grossRevenue = itemGrossRevenue + journalGrossRevenue;
@@ -1242,6 +1327,10 @@
         netSecondaryCost,
         stationFeePerCraft,
         totalStationFee,
+        feedStation: isFeedingStation,
+        stationFoodMetrics,
+        stationFoodUnitPrice,
+        stationFeedCost,
         focusPerCraft,
         totalFocusCost,
         totalFame,
@@ -1349,6 +1438,8 @@
       FOCUS_BONUS_LPB,
       FOCUS_QUALITY_BONUS,
       SALADS,
+      STATION_FAVORITE_FOOD,
+      STATION_FOODS,
       QUALITY_TIERS,
       HIDEOUT_ZONE_QUALITY_LPB,
       HIDEOUT_POWER_GENERAL_LPB,
@@ -1375,6 +1466,8 @@
       calculateExactCraftingFocusCost,
       calculateCraftingFocusCost,
       calculateCraftingQualityChances,
+      calculateCraftingNutritionPerCraft,
+      calculateStationFoodMetrics,
       calculateCraftingStationFee,
       calculateJournalMetrics,
       getMarketFeeRate,
