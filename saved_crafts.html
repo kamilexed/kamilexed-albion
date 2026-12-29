@@ -95,7 +95,8 @@
       flex-shrink: 0;
     }
     .left-sidebar.expanded .sidebar-header {
-      justify-content: space-between;
+      justify-content: flex-start;
+      gap: 10px;
       padding: 0 12px;
     }
     .sidebar-title {
@@ -475,10 +476,10 @@
 
   <aside id="leftSidebar" class="left-sidebar">
     <div class="sidebar-header">
-      <span class="sidebar-title">Tools</span>
       <button id="sidebarToggleBtn" class="sidebar-toggle-btn" type="button" title="Expand/Collapse Menu">
         ☰
       </button>
+      <span class="sidebar-title">Tools</span>
     </div>
     <nav class="sidebar-nav">
       <a href="crafting.html" class="sidebar-link" title="Crafting Calculator">

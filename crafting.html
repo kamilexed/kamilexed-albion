@@ -104,7 +104,8 @@
     }
 
     .left-sidebar.expanded .sidebar-header {
-      justify-content: space-between;
+      justify-content: flex-start;
+      gap: 10px;
       padding: 0 12px;
     }
 
@@ -495,13 +496,46 @@
       padding: 10px 12px;
       font-size: 12px;
       display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
+      justify-content: center;
       align-items: center;
-      gap: 8px;
+      gap: 10px;
     }
 
-    .recipe-items { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .recipe-items {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .recipe-stack {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .recipe-stack .item-icon {
+      width: 46px;
+      height: 46px;
+    }
+
+    .recipe-qty-badge {
+      position: absolute;
+      right: 2px;
+      bottom: 2px;
+      background: rgba(0, 0, 0, 0.85);
+      color: #ffffff;
+      font-family: monospace;
+      font-size: 11px;
+      font-weight: 800;
+      line-height: 1;
+      padding: 2px 4px;
+      border-radius: 4px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      pointer-events: none;
+    }
 
     .item-icon {
       width: 34px;
@@ -936,10 +970,10 @@
   <!-- Full-Height Left Side Menu (Top to Bottom) -->
   <aside id="leftSidebar" class="left-sidebar">
     <div class="sidebar-header">
-      <span class="sidebar-title">Tools</span>
       <button id="sidebarToggleBtn" class="sidebar-toggle-btn" type="button" title="Expand/Collapse Menu">
         ☰
       </button>
+      <span class="sidebar-title">Tools</span>
     </div>
     <nav class="sidebar-nav">
       <a href="crafting.html" class="sidebar-link active" title="Crafting Calculator">
@@ -1046,9 +1080,6 @@
           <section class="card">
             <div class="card-header">
               <h2 class="card-title">1. Item &amp; Recipe</h2>
-              <span id="bonusCityLabel" style="font-size: 11px; color: var(--gold); font-family: monospace; font-weight: 700;">
-                +15% Bonus: Lymhurst
-              </span>
             </div>
 
             <div class="section-label">Crafting Station</div>
@@ -1070,21 +1101,30 @@
 
             <div class="recipe-callout">
               <div class="recipe-items">
-                <img id="primaryMatIcon" class="item-icon" src="" alt="Primary Material">
-                <span id="secondaryPlus" style="font-weight: 700; color: var(--accent);">+</span>
-                <img id="secondaryMatIcon" class="item-icon" src="" alt="Secondary Material">
-                <span id="artifactPlus" style="font-weight: 700; color: var(--purple); display: none;">+</span>
-                <img id="artifactRecipeIcon" class="item-icon" src="" alt="Artifact" style="display: none; border-color: var(--purple);">
-                <span id="rarePartPlus" style="font-weight: 700; color: var(--cyan); display: none;">+</span>
-                <img id="rarePartRecipeIcon" class="item-icon" src="" alt="Animal Remains" style="display: none; border-color: var(--cyan);">
-                <span id="journalPlus" style="font-weight: 700; color: var(--gold);">+</span>
-                <img id="journalIcon" class="item-icon" src="" alt="Journal">
-                <span style="font-weight: 700; color: var(--success);">➔</span>
-                <img id="craftedIcon" class="item-icon" src="" alt="Crafted Item">
-              </div>
-              <div style="text-align: right; font-family: monospace;">
-                <div id="recipeText" style="font-size: 12px; font-weight: 700;"></div>
-                <div id="journalFameSub" style="font-size: 10px; color: var(--text-muted);"></div>
+                <span class="recipe-stack" id="primaryMatStack">
+                  <img id="primaryMatIcon" class="item-icon" src="" alt="Primary Material">
+                  <span id="primaryMatQtyBadge" class="recipe-qty-badge">16x</span>
+                </span>
+                <span id="secondaryPlus" style="font-weight: 800; font-size: 15px; color: var(--accent);">+</span>
+                <span class="recipe-stack" id="secondaryMatStack">
+                  <img id="secondaryMatIcon" class="item-icon" src="" alt="Secondary Material">
+                  <span id="secondaryMatQtyBadge" class="recipe-qty-badge">8x</span>
+                </span>
+                <span id="artifactPlus" style="font-weight: 800; font-size: 15px; color: var(--purple); display: none;">+</span>
+                <span class="recipe-stack" id="artifactStack" style="display: none;">
+                  <img id="artifactRecipeIcon" class="item-icon" src="" alt="Artifact" style="border-color: var(--purple);">
+                  <span class="recipe-qty-badge">1x</span>
+                </span>
+                <span id="rarePartPlus" style="font-weight: 800; font-size: 15px; color: var(--cyan); display: none;">+</span>
+                <span class="recipe-stack" id="rarePartStack" style="display: none;">
+                  <img id="rarePartRecipeIcon" class="item-icon" src="" alt="Animal Remains" style="border-color: var(--cyan);">
+                  <span id="rarePartQtyBadge" class="recipe-qty-badge">2x</span>
+                </span>
+                <span style="font-weight: 800; font-size: 16px; color: var(--success); margin: 0 4px;">➔</span>
+                <span class="recipe-stack">
+                  <img id="craftedIcon" class="item-icon" src="" alt="Crafted Item">
+                  <span class="recipe-qty-badge">1x</span>
+                </span>
               </div>
             </div>
           </section>
@@ -1460,8 +1500,17 @@
 
       </div>
 
-      <!-- Right Column: Sticky 1x7 Crafting KPIs + Item Prices + Save Craft -->
+      <!-- Right Column: Save Craft + Sticky Crafting KPIs + Item Prices -->
       <div id="priceMatrixColumn" class="side-price-column">
+        <div class="save-craft-box">
+          <button id="saveCraftBtn" class="btn-action" type="button" style="width: 100%; justify-content: center; padding: 10px 14px; font-size: 13px;">
+            💾 Save Craft
+          </button>
+          <div style="font-size: 11px; color: var(--text-muted); text-align: center; margin-top: 6px;">
+            <a href="saved_crafts.html" style="color: var(--accent); text-decoration: none; font-weight: 700;">Saved Crafts</a> (<span id="savedCraftsCountBadge">0</span>)
+          </div>
+        </div>
+
         <!-- 1x7 Crafting KPI Stack -->
         <div class="kpi-grid">
           <div class="kpi-card">
@@ -1475,7 +1524,7 @@
             <div id="silverFocusVal" class="kpi-val" style="color: var(--cyan);" data-tooltip="Net Profit divided by Total Focus Points consumed">
               0 S/FP
             </div>
-            <div id="focusRatingSub" class="kpi-sub">Spent 0 FP</div>
+            <div id="focusRatingSub" class="kpi-sub" style="display: none;"></div>
           </div>
 
           <div class="kpi-card">
@@ -1489,7 +1538,6 @@
             <div id="breakEvenVal" class="kpi-val" style="color: var(--purple);" data-tooltip="Minimum unit sell price required to cover net material cost, artifacts, station fee, and sales tax">
               0 Silver
             </div>
-            <div class="kpi-sub">Minimum unit price to break even</div>
           </div>
 
           <div class="kpi-card">
@@ -1497,23 +1545,22 @@
             <div id="unitCraftCostVal" class="kpi-val" style="color: var(--accent);" data-tooltip="Exact net crafting cost per finished item (materials + artifact + station + buy fees minus journal profit and leftover materials)">
               0 Silver
             </div>
-            <div id="unitCraftCostSub" class="kpi-sub">vs 0 Market</div>
           </div>
 
           <div class="kpi-card advanced-only">
-            <div class="kpi-label">Fame Gained / Craft</div>
-            <div id="famePerCraftVal" class="kpi-val" style="color: #93c5fd;" data-tooltip="Destiny Board Crafting Fame gained per item (Base Fame × 1.5 when Premium is ON; Journals always fill from Base Fame)">
+            <div class="kpi-label">Fame Gained</div>
+            <div id="fameTotalVal" class="kpi-val" style="color: #93c5fd;" data-tooltip="Total Destiny Board Crafting Fame gained for this batch">
               0 Fame
             </div>
-            <div id="fameTotalSub" class="kpi-sub">Total: 0 Fame</div>
+            <div id="famePerCraftSub" class="kpi-sub">0 / craft</div>
           </div>
 
-          <div class="kpi-card advanced-only">
+          <div id="stationFoodKpiCard" class="kpi-card advanced-only" style="display: none;">
             <div class="kpi-label">Station Food Needed</div>
             <div id="stationFoodNeededVal" class="kpi-val" style="color: var(--gold);" data-tooltip="Amount of station food required to supply the total crafting nutrition for this batch (Favorite station food gives 2× nutrition)">
               0 Food
             </div>
-            <div id="stationFoodNeededSub" class="kpi-sub">0 Nut. required</div>
+            <div id="stationFoodNeededSub" class="kpi-sub">0 Nut.</div>
           </div>
         </div>
 
@@ -1543,15 +1590,6 @@
             </table>
           </div>
         </aside>
-
-        <div class="save-craft-box">
-          <button id="saveCraftBtn" class="btn-action" type="button" style="width: 100%; justify-content: center; padding: 10px 14px; font-size: 13px;">
-            💾 Save Craft
-          </button>
-          <div style="font-size: 11px; color: var(--text-muted); text-align: center; margin-top: 6px;">
-            Snapshot all prices &amp; options to <a href="saved_crafts.html" style="color: var(--accent); text-decoration: none; font-weight: 700;">Saved Crafts</a> (<span id="savedCraftsCountBadge">0</span>)
-          </div>
-        </div>
       </div>
 
     </div>
@@ -2218,7 +2256,7 @@
           btn.type = 'button';
           btn.className = 'btn-item' + (cat.id === selectedCategory ? ' active' : '');
           btn.style.color = cat.color;
-          btn.innerHTML = `<div>${cat.name}</div><span class="sub" style="color: var(--text-muted);">${cat.journalName}</span>`;
+          btn.innerHTML = `<div>${cat.name}</div>`;
           btn.onclick = () => {
             selectedCategory = cat.id;
             const firstTree = C.TREES.find(t => t.category === cat.id);
@@ -2287,15 +2325,11 @@
           btn.className = 'btn-item' + (item.id === selectedItem.id ? ' active' : '');
           const previewEnch = item.supportsEnchant === false ? 0 : selectedEnchant;
           const previewId = C.getCraftedItemId(item, selectedTier, previewEnch);
-          const subHtml = item.artifactCode
-            ? `<span class="sub" style="color: var(--purple);">Artifact · ${item.primaryQty + item.secondaryQty} Mats</span>`
-            : `<span class="sub" style="color: var(--text-muted);">Standard · ${item.primaryQty + item.secondaryQty} Mats</span>`;
           btn.innerHTML = `
             <div class="crop-btn-row">
               <img class="crop-btn-icon" src="${C.getRenderUrl(previewId, 1, 64)}" alt="${item.name}">
               <div class="crop-btn-text">
                 <span style="color: var(--text); font-weight: 700;">${item.name}</span>
-                ${subHtml}
               </div>
             </div>
           `;
@@ -2334,12 +2368,11 @@
         } else {
           enchSection.style.display = 'block';
           enchantGroup.innerHTML = '';
-          const enchLabels = ['Common', 'Uncommon', 'Rare', 'Exceptional', 'Pristine'];
           [0, 1, 2, 3, 4].forEach(e => {
             const btn = document.createElement('button');
             btn.type = 'button';
             btn.className = `btn-item ench-color-${e}` + (e === selectedEnchant ? ' active' : '');
-            btn.innerHTML = `.${e}<span class="sub">${enchLabels[e]}</span>`;
+            btn.innerHTML = `.${e}`;
             btn.onclick = () => {
               selectedEnchant = e;
               syncCurrentItemPrices();
@@ -3202,76 +3235,56 @@
           buyFeeRate,
         });
 
-        // Card 1 Header & Recipe Callout
-        document.getElementById('bonusCityLabel').innerText = `+15% Bonus: ${selectedItem.bonusCity}`;
+        // Card 1 Recipe Callout (Centered stacked icons with overlaid quantities)
         document.getElementById('primaryMatIcon').src = C.getRenderUrl(ids.primaryId, 1, 64);
+        document.getElementById('primaryMatQtyBadge').innerText = `${selectedItem.primaryQty}x`;
 
         const secPlus = document.getElementById('secondaryPlus');
+        const secStack = document.getElementById('secondaryMatStack');
         const secIcon = document.getElementById('secondaryMatIcon');
         if (sMat) {
           secPlus.style.display = 'inline';
-          secIcon.style.display = 'inline-block';
+          secStack.style.display = 'inline-flex';
           secIcon.src = C.getRenderUrl(ids.secondaryId, 1, 64);
+          document.getElementById('secondaryMatQtyBadge').innerText = `${selectedItem.secondaryQty}x`;
         } else {
           secPlus.style.display = 'none';
-          secIcon.style.display = 'none';
+          secStack.style.display = 'none';
         }
 
         const artPlus = document.getElementById('artifactPlus');
+        const artStack = document.getElementById('artifactStack');
         const artIcon = document.getElementById('artifactRecipeIcon');
         if (hasArt && ids.artifactId) {
           artPlus.style.display = 'inline';
-          artIcon.style.display = 'inline-block';
+          artStack.style.display = 'inline-flex';
           artIcon.src = C.getRenderUrl(ids.artifactId, 1, 64);
         } else {
           artPlus.style.display = 'none';
-          artIcon.style.display = 'none';
+          artStack.style.display = 'none';
         }
 
         const rpPlus = document.getElementById('rarePartPlus');
+        const rpStack = document.getElementById('rarePartStack');
         const rpIcon = document.getElementById('rarePartRecipeIcon');
         if (hasRarePart && ids.rarePartId) {
           rpPlus.style.display = 'inline';
-          rpIcon.style.display = 'inline-block';
+          rpStack.style.display = 'inline-flex';
           rpIcon.src = C.getRenderUrl(ids.rarePartId, 1, 64);
+          document.getElementById('rarePartQtyBadge').innerText = `${ids.rarePartSpec.qty}x`;
         } else {
           rpPlus.style.display = 'none';
-          rpIcon.style.display = 'none';
-        }
-
-        const jPlus = document.getElementById('journalPlus');
-        const jIcon = document.getElementById('journalIcon');
-        if (useJournals) {
-          jPlus.style.display = 'inline';
-          jIcon.style.display = 'inline-block';
-          jIcon.src = C.getRenderUrl(ids.emptyJournalId, 1, 64);
-        } else {
-          jPlus.style.display = 'none';
-          jIcon.style.display = 'none';
+          rpStack.style.display = 'none';
         }
 
         document.getElementById('craftedIcon').src = C.getRenderUrl(ids.craftedId, 1, 64);
 
         const teHtml = formatTierEnchHtml(selectedTier, effEnch);
-        let matFormulaHtml = sMat
-          ? `${selectedItem.primaryQty}x ${teHtml} ${pMat.name} + ${selectedItem.secondaryQty}x ${teHtml} ${sMat.name}`
-          : `${selectedItem.primaryQty}x ${teHtml} ${pMat.name}`;
-        if (hasArt) {
-          matFormulaHtml += ` + <span style="color: var(--purple);">1x T${selectedTier} ${selectedItem.artifactName} (0% RRR)</span>`;
-        }
-        if (hasRarePart) {
-          matFormulaHtml += ` + <span style="color: var(--cyan);">${ids.rarePartSpec.qty}x ${ids.rarePartSpec.name} (0% RRR)</span>`;
-        }
-        document.getElementById('recipeText').innerHTML =
-          `${matFormulaHtml} ➔ 1x ${teHtml} ${selectedItem.name}`;
-
         const jMetrics = C.calculateJournalMetrics({
           item: selectedItem,
           tier: selectedTier,
           enchantment: effEnch,
         });
-        document.getElementById('journalFameSub').innerText =
-          `Fame: ${jMetrics.famePerCraft.toLocaleString()} / craft · Fills ${jMetrics.journalsPerCraft.toFixed(2)}x ${ids.journalName} (0% RRR on Artifacts & Journals)`;
 
         // Card 2 Badges
         const sfm = sim.stationFoodMetrics;
@@ -3357,13 +3370,15 @@
           `${sim.profitMargin.toFixed(1)}% ROI · ${Math.round(sim.profitPerCraft).toLocaleString()} / craft`;
 
         const sfVal = document.getElementById('silverFocusVal');
+        const focusRatingSub = document.getElementById('focusRatingSub');
         if (useFocus && sim.silverPerFocus !== null) {
           sfVal.innerText = `${sim.silverPerFocus.toFixed(1)} S/FP`;
-          document.getElementById('focusRatingSub').innerText =
-            `Spent ${sim.totalFocusCost.toLocaleString()} FP (${sim.focusPerCraft} FP/craft)`;
+          focusRatingSub.style.display = 'block';
+          focusRatingSub.innerText =
+            `Focus: ${sim.totalFocusCost.toLocaleString()} (${sim.focusPerCraft.toLocaleString()}/craft)`;
         } else {
           sfVal.innerText = 'Off';
-          document.getElementById('focusRatingSub').innerText = 'Focus Disabled';
+          focusRatingSub.style.display = 'none';
         }
 
         document.getElementById('outputVal').innerText = `${sim.totalCrafts.toLocaleString()} ${selectedItem.name}`;
@@ -3371,43 +3386,30 @@
         if (sim.primaryLeftover > 0) loParts.push(`${sim.primaryLeftover} ${pMat.name}`);
         if (sMat && sim.secondaryLeftover > 0) loParts.push(`${sim.secondaryLeftover} ${sMat.name}`);
         const loText = loParts.length > 0 ? `Leftover: ${loParts.join(' + ')}` : 'Leftover Mats: 0';
-        document.getElementById('leftoverSub').innerText = useJournals
-          ? `${loText} · ${sim.journalsFilled.toFixed(1)} Journals`
-          : loText;
+        document.getElementById('leftoverSub').innerText = loText;
 
         document.getElementById('breakEvenVal').innerText = `${Math.ceil(sim.breakEvenPrice).toLocaleString()} Silver`;
-
-        const effectiveUnitSell = useQualityPricing ? sim.expectedUnitSellPrice : curOutputPrice;
-        const unitCostVal = document.getElementById('unitCraftCostVal');
-        const unitCostSub = document.getElementById('unitCraftCostSub');
-        unitCostVal.innerText = `${Math.round(sim.unitCraftCost).toLocaleString()} Silver`;
-        if (effectiveUnitSell > 0) {
-          const diffPct = ((sim.unitCraftCost - effectiveUnitSell) / effectiveUnitSell) * 100;
-          const isCheaper = sim.unitCraftCost <= effectiveUnitSell;
-          unitCostSub.innerText = `vs ${Math.round(effectiveUnitSell).toLocaleString()} ${useQualityPricing ? 'EV ' : ''}Market (${diffPct > 0 ? '+' : ''}${diffPct.toFixed(1)}%)`;
-          unitCostSub.style.color = isCheaper ? 'var(--success)' : 'var(--danger)';
-        } else {
-          unitCostSub.innerText = 'Net cost per item crafted';
-          unitCostSub.style.color = 'var(--text-muted)';
-        }
+        document.getElementById('unitCraftCostVal').innerText = `${Math.round(sim.unitCraftCost).toLocaleString()} Silver`;
 
         const baseFamePerCraft = jMetrics.famePerCraft;
         const gainedFamePerCraft = Math.round(baseFamePerCraft * (hasPremium ? 1.5 : 1));
         const totalGainedFame = Math.round(gainedFamePerCraft * sim.totalCrafts);
-        document.getElementById('famePerCraftVal').innerText = `${gainedFamePerCraft.toLocaleString()} Fame`;
-        document.getElementById('fameTotalSub').innerText = hasPremium
-          ? `Total: ${totalGainedFame.toLocaleString()} (${Math.round(baseFamePerCraft).toLocaleString()} base · +50% Prem)`
-          : `Total: ${totalGainedFame.toLocaleString()} (Base fame)`;
+        document.getElementById('fameTotalVal').innerText = `${totalGainedFame.toLocaleString()} Fame`;
+        document.getElementById('famePerCraftSub').innerText = `${gainedFamePerCraft.toLocaleString()} / craft`;
 
-        // Station Food Needed KPI Card
-        const shortFoodName = sfm.food.name.replace(/^T\d+\s+/, '');
-        document.getElementById('stationFoodNeededVal').innerText =
-          `${sfm.foodNeeded.toLocaleString()} ${shortFoodName}`;
-        const exactFoodStr = sfm.exactFoodNeeded.toFixed(1);
-        const totalNutStr = Math.round(sfm.totalNutritionNeeded).toLocaleString();
-        document.getElementById('stationFoodNeededSub').innerText = feedStation
-          ? `${exactFoodStr} exact · ${totalNutStr} Nut. · Cost: ${Math.round(sim.stationFeedCost).toLocaleString()} s`
-          : `${exactFoodStr} exact · ${totalNutStr} Nut.${sfm.isFavorite ? ' (★ 2× Fav)' : ''} · Feed OFF`;
+        // Station Food Needed KPI Card (hidden when Feed Station is OFF)
+        const stationFoodCard = document.getElementById('stationFoodKpiCard');
+        if (feedStation) {
+          stationFoodCard.style.display = 'flex';
+          const shortFoodName = sfm.food.name.replace(/^T\d+\s+/, '');
+          document.getElementById('stationFoodNeededVal').innerText =
+            `${sfm.foodNeeded.toLocaleString()} ${shortFoodName}`;
+          const totalNutStr = Math.round(sfm.totalNutritionNeeded).toLocaleString();
+          document.getElementById('stationFoodNeededSub').innerText =
+            `${totalNutStr} Nut. · Cost: ${Math.round(sim.stationFeedCost).toLocaleString()} s`;
+        } else {
+          stationFoodCard.style.display = 'none';
+        }
 
         // Quality Roll Chances Card
         const qc = sim.qualityChances;
