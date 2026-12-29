@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Albion Online — Crafting Calculator</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚔️</text></svg>">
-  <script src="albion_crafting_rules.js?v=20261228-2"></script>
+  <script src="albion_crafting_rules.js?v=20261229-1"></script>
   <script src="albion_api.js?v=20261119-2"></script>
   <script src="albion_price_store.js?v=20261120-3"></script>
   <script src="albion_theme.js?v=20261228-1"></script>
@@ -1050,6 +1050,8 @@
                 <img id="secondaryMatIcon" class="item-icon" src="" alt="Secondary Material">
                 <span id="artifactPlus" style="font-weight: 700; color: var(--purple); display: none;">+</span>
                 <img id="artifactRecipeIcon" class="item-icon" src="" alt="Artifact" style="display: none; border-color: var(--purple);">
+                <span id="rarePartPlus" style="font-weight: 700; color: var(--cyan); display: none;">+</span>
+                <img id="rarePartRecipeIcon" class="item-icon" src="" alt="Animal Remains" style="display: none; border-color: var(--cyan);">
                 <span id="journalPlus" style="font-weight: 700; color: var(--gold);">+</span>
                 <img id="journalIcon" class="item-icon" src="" alt="Journal">
                 <span style="font-weight: 700; color: var(--success);">➔</span>
@@ -1245,6 +1247,14 @@
               <input type="number" id="artifactPriceInput" min="0" class="field-input" value="4500" style="color: var(--purple);">
             </div>
 
+            <div class="field-box" id="rarePartPriceBox" style="display: none; border-color: var(--cyan);">
+              <div class="field-label">
+                <span id="rarePartPriceLabel" style="color: var(--cyan);">Animal Remains (0% RRR)</span>
+                <button type="button" id="rarePartAgeBadge" class="price-age age-stale" title="Click to refresh price from Europe AODP">Manual</button>
+              </div>
+              <input type="number" id="rarePartPriceInput" min="0" class="field-input" value="18000" style="color: var(--cyan);">
+            </div>
+
             <div class="field-box" id="emptyJournalBox">
               <div class="field-label">
                 <span id="emptyJournalPriceLabel">Empty Journal Buy</span>
@@ -1374,6 +1384,10 @@
               <tr id="rowArtifactCostWrapper" style="display: none;">
                 <td id="rowArtifactCostLabel">Artifact Purchased (0% RRR — Consumed)</td>
                 <td id="rowArtifactCost" class="text-neg">-0</td>
+              </tr>
+              <tr id="rowRarePartCostWrapper" style="display: none;">
+                <td id="rowRarePartCostLabel">Animal Remains Purchased (0% RRR — Consumed)</td>
+                <td id="rowRarePartCost" class="text-neg">-0</td>
               </tr>
               <tr id="rowJournalCostWrapper">
                 <td id="rowJournalCostLabel">Empty Crafting Journals Purchased (0% RRR)</td>
@@ -1621,6 +1635,7 @@
       const baseMatEst = { 4: 320, 5: 950, 6: 2600, 7: 6800, 8: 18500 };
       const enchMult = { 0: 1, 1: 2.1, 2: 4.5, 3: 11.0, 4: 28.0 };
       const artifactEst = { 4: 4500, 5: 14000, 6: 42000, 7: 125000, 8: 340000 };
+      const rarePartEst = { 3: 18000, 5: 65000, 7: 220000 };
       const emptyJournalEst = { 4: 3600, 5: 7200, 6: 14400, 7: 28800, 8: 57600 };
       const fullJournalEst = { 4: 11500, 5: 24500, 6: 54000, 7: 118000, 8: 255000 };
 
@@ -1659,6 +1674,15 @@
               if (artId && !priceStore.has(artId)) {
                 priceStore.set(artId, {
                   price: artifactEst[t],
+                  age: { text: 'Est.', category: 'moderate' },
+                });
+              }
+            }
+            if (item.rarePartCode) {
+              const rp = C.getRarePartSpec(item, t);
+              if (rp && rp.itemId && !priceStore.has(rp.itemId)) {
+                priceStore.set(rp.itemId, {
+                  price: rarePartEst[rp.tier] || 20000,
                   age: { text: 'Est.', category: 'moderate' },
                 });
               }
@@ -1801,6 +1825,7 @@
       const primaryMatPriceInput = document.getElementById('primaryMatPriceInput');
       const secondaryMatPriceInput = document.getElementById('secondaryMatPriceInput');
       const artifactPriceInput = document.getElementById('artifactPriceInput');
+      const rarePartPriceInput = document.getElementById('rarePartPriceInput');
       const emptyJournalPriceInput = document.getElementById('emptyJournalPriceInput');
       const fullJournalPriceInput = document.getElementById('fullJournalPriceInput');
       const saladPriceInput = document.getElementById('saladPriceInput');
@@ -1867,6 +1892,7 @@
       bindNonNegativeInput(primaryMatPriceInput, 0);
       bindNonNegativeInput(secondaryMatPriceInput, 0);
       bindNonNegativeInput(artifactPriceInput, 0);
+      bindNonNegativeInput(rarePartPriceInput, 0);
       bindNonNegativeInput(emptyJournalPriceInput, 0);
       bindNonNegativeInput(fullJournalPriceInput, 0);
       bindNonNegativeInput(saladPriceInput, 0);
@@ -2317,12 +2343,16 @@
           ? C.getMaterialItemId(selectedItem.secondaryMat, selectedTier, effEnch)
           : null;
         const artifactId = C.getArtifactItemId(selectedItem, selectedTier);
+        const rarePartSpec = C.getRarePartSpec(selectedItem, selectedTier);
+        const rarePartId = rarePartSpec ? rarePartSpec.itemId : null;
         const jIds = C.getJournalItemIds(selectedCategory, selectedTier);
         const craftedId = C.getCraftedItemId(selectedItem, selectedTier, effEnch);
         return {
           primaryId,
           secondaryId,
           artifactId,
+          rarePartId,
+          rarePartSpec,
           emptyJournalId: jIds.emptyId,
           fullJournalId: jIds.fullId,
           journalName: jIds.journalName,
@@ -2358,6 +2388,15 @@
           b.innerText = e.age.text;
           b.className = 'price-age age-' + e.age.category;
           b.onclick = () => refreshSingleItemPrice(ids.artifactId, b);
+        }
+
+        if (ids.rarePartId && priceStore.has(ids.rarePartId)) {
+          const e = priceStore.get(ids.rarePartId);
+          rarePartPriceInput.value = e.price;
+          const b = document.getElementById('rarePartAgeBadge');
+          b.innerText = e.age.text;
+          b.className = 'price-age age-' + e.age.category;
+          b.onclick = () => refreshSingleItemPrice(ids.rarePartId, b);
         }
 
         if (priceStore.has(ids.emptyJournalId)) {
@@ -2503,6 +2542,12 @@
         render();
         renderPriceMatrix();
       };
+      rarePartPriceInput.oninput = (e) => {
+        if (parseFloat(e.target.value) < 0) e.target.value = 0;
+        const rId = getActiveIds().rarePartId;
+        if (rId) setItemPrice(rId, e.target.value);
+        render();
+      };
       emptyJournalPriceInput.oninput = (e) => {
         if (parseFloat(e.target.value) < 0) e.target.value = 0;
         setItemPrice(getActiveIds().emptyJournalId, e.target.value);
@@ -2645,6 +2690,7 @@
             primaryMatPrice: Math.max(0, Number(primaryMatPriceInput.value) || 0),
             secondaryMatPrice: sMat ? Math.max(0, Number(secondaryMatPriceInput.value) || 0) : 0,
             artifactPrice: hasArt ? Math.max(0, Number(artifactPriceInput.value) || 0) : 0,
+            rarePartPrice: selectedItem.rarePartCode ? Math.max(0, Number(rarePartPriceInput.value) || 0) : 0,
             emptyJournalPrice: Math.max(0, Number(emptyJournalPriceInput.value) || 0),
             fullJournalPrice: Math.max(0, Number(fullJournalPriceInput.value) || 0),
             saladPrice: hasFood ? Math.max(0, Number(saladPriceInput.value) || 0) : 0,
@@ -2819,6 +2865,10 @@
           idSet.add(jIds.fullId);
           if (selectedItem.artifactCode) {
             idSet.add(C.getArtifactItemId(selectedItem, t));
+          }
+          if (selectedItem.rarePartCode) {
+            const rp = C.getRarePartSpec(selectedItem, t);
+            if (rp && rp.itemId) idSet.add(rp.itemId);
           }
           for (let e = 0; e <= maxE; e++) {
             idSet.add(C.getMaterialItemId(selectedItem.primaryMat, t, e));
@@ -3056,6 +3106,8 @@
         const curPrimaryPrice = Number(primaryMatPriceInput.value) || 0;
         const curSecondaryPrice = sMat ? (Number(secondaryMatPriceInput.value) || 0) : 0;
         const curArtifactPrice = hasArt ? (Number(artifactPriceInput.value) || 0) : 0;
+        const hasRarePart = Boolean(ids.rarePartSpec);
+        const curRarePartPrice = hasRarePart ? (Number(rarePartPriceInput.value) || 0) : 0;
         const curEmptyJournalPrice = Number(emptyJournalPriceInput.value) || 0;
         const curFullJournalPrice = Number(fullJournalPriceInput.value) || 0;
         const hasFood = Boolean(activeSalad && activeSalad.itemId);
@@ -3100,6 +3152,7 @@
           primaryMatPrice: curPrimaryPrice,
           secondaryMatPrice: curSecondaryPrice,
           artifactPrice: curArtifactPrice,
+          rarePartPrice: curRarePartPrice,
           emptyJournalPrice: curEmptyJournalPrice,
           fullJournalPrice: curFullJournalPrice,
           outputPrice: curOutputPrice,
@@ -3135,6 +3188,17 @@
           artIcon.style.display = 'none';
         }
 
+        const rpPlus = document.getElementById('rarePartPlus');
+        const rpIcon = document.getElementById('rarePartRecipeIcon');
+        if (hasRarePart && ids.rarePartId) {
+          rpPlus.style.display = 'inline';
+          rpIcon.style.display = 'inline-block';
+          rpIcon.src = C.getRenderUrl(ids.rarePartId, 1, 64);
+        } else {
+          rpPlus.style.display = 'none';
+          rpIcon.style.display = 'none';
+        }
+
         const jPlus = document.getElementById('journalPlus');
         const jIcon = document.getElementById('journalIcon');
         if (useJournals) {
@@ -3154,6 +3218,9 @@
           : `${selectedItem.primaryQty}x ${teHtml} ${pMat.name}`;
         if (hasArt) {
           matFormulaHtml += ` + <span style="color: var(--purple);">1x T${selectedTier} ${selectedItem.artifactName} (0% RRR)</span>`;
+        }
+        if (hasRarePart) {
+          matFormulaHtml += ` + <span style="color: var(--cyan);">${ids.rarePartSpec.qty}x ${ids.rarePartSpec.name} (0% RRR)</span>`;
         }
         document.getElementById('recipeText').innerHTML =
           `${matFormulaHtml} ➔ 1x ${teHtml} ${selectedItem.name}`;
@@ -3197,6 +3264,15 @@
             `<span class="tier-color-${selectedTier}">T${selectedTier}</span> ${selectedItem.artifactName} (0% RRR)`;
         } else {
           artBox.style.display = 'none';
+        }
+
+        const rpBox = document.getElementById('rarePartPriceBox');
+        if (hasRarePart) {
+          rpBox.style.display = 'block';
+          document.getElementById('rarePartPriceLabel').innerHTML =
+            `${ids.rarePartSpec.qty}× ${ids.rarePartSpec.name} (0% RRR)`;
+        } else {
+          rpBox.style.display = 'none';
         }
 
         const emptyJBox = document.getElementById('emptyJournalBox');
@@ -3360,6 +3436,15 @@
           document.getElementById('rowArtifactCost').innerText = `-${Math.round(sim.artifactPurchaseCost).toLocaleString()}`;
         } else {
           document.getElementById('rowArtifactCostWrapper').style.display = 'none';
+        }
+
+        if (hasRarePart) {
+          document.getElementById('rowRarePartCostWrapper').style.display = 'table-row';
+          document.getElementById('rowRarePartCostLabel').innerText =
+            `${ids.rarePartSpec.name} Purchased (0% RRR: ${sim.rarePartsBought.toLocaleString()} × ${curRarePartPrice.toLocaleString()} s)`;
+          document.getElementById('rowRarePartCost').innerText = `-${Math.round(sim.rarePartPurchaseCost).toLocaleString()}`;
+        } else {
+          document.getElementById('rowRarePartCostWrapper').style.display = 'none';
         }
 
         if (useJournals && sim.journalsFilled > 0) {

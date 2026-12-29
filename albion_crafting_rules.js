@@ -226,6 +226,7 @@
       { id: 'daggers', category: 'hunter', name: 'Daggers', bonusCity: 'Bridgewatch', iconCode: 'MAIN_DAGGER' },
       { id: 'quarterstaffs', category: 'hunter', name: 'Quarterstaffs', bonusCity: 'Martlock', iconCode: '2H_QUARTERSTAFF' },
       { id: 'naturestaffs', category: 'hunter', name: 'Nature Staffs', bonusCity: 'Thetford', iconCode: 'MAIN_NATURESTAFF' },
+      { id: 'shapeshifterstaffs', category: 'hunter', name: 'Shapeshifter Staffs', bonusCity: 'Caerleon', iconCode: '2H_SHAPESHIFTER_SET1' },
       { id: 'leather_hoods', category: 'hunter', name: 'Leather Hoods', bonusCity: 'Lymhurst', iconCode: 'HEAD_LEATHER_SET1' },
       { id: 'leather_jackets', category: 'hunter', name: 'Leather Jackets', bonusCity: 'Thetford', iconCode: 'ARMOR_LEATHER_SET1' },
       { id: 'leather_shoes', category: 'hunter', name: 'Leather Shoes', bonusCity: 'Lymhurst', iconCode: 'SHOES_LEATHER_SET1' },
@@ -307,6 +308,8 @@
         secondaryQty: d.sQty || 0,
         artifactCode: d.artCode || null,
         artifactName: d.artName || null,
+        rarePartCode: d.rareCode || null,
+        rarePartName: d.rareName || null,
         bonusCity,
         supportsEnchant: d.supportsEnchant !== false,
       }));
@@ -477,6 +480,17 @@
         { id: 'rampant_staff', name: 'Rampant Staff', code: '2H_NATURESTAFF_KEEPER', pMat: 'PLANKS', pQty: 20, sMat: 'CLOTH', sQty: 12, artCode: 'ARTEFACT_2H_NATURESTAFF_KEEPER', artName: 'Preserved Log' },
         { id: 'ironroot_staff', name: 'Ironroot Staff', code: 'MAIN_NATURESTAFF_AVALON', pMat: 'PLANKS', pQty: 16, sMat: 'CLOTH', sQty: 8, artCode: 'ARTEFACT_MAIN_NATURESTAFF_AVALON', artName: 'Uprooted Perennial Sapling' },
         { id: 'forgebark_staff', name: 'Forgebark Staff', code: 'MAIN_NATURESTAFF_CRYSTAL', pMat: 'PLANKS', pQty: 16, sMat: 'CLOTH', sQty: 8, artCode: 'ARTEFACT_MAIN_NATURESTAFF_CRYSTAL', artName: 'Forged Crystal' },
+      ]),
+
+      ...buildTreeItems('shapeshifterstaffs', 'hunter', 'Caerleon', [
+        { id: 'prowling_staff', name: 'Prowling Staff', code: '2H_SHAPESHIFTER_SET1', pMat: 'PLANKS', pQty: 20, sMat: 'LEATHER', sQty: 12, rareCode: 'ALCHEMY_RARE_PANTHER', rareName: 'Shadow Claws' },
+        { id: 'rootbound_staff', name: 'Rootbound Staff', code: '2H_SHAPESHIFTER_SET2', pMat: 'PLANKS', pQty: 20, sMat: 'LEATHER', sQty: 12, rareCode: 'ALCHEMY_RARE_ENT', rareName: 'Sylvian Root' },
+        { id: 'primal_staff', name: 'Primal Staff', code: '2H_SHAPESHIFTER_SET3', pMat: 'PLANKS', pQty: 20, sMat: 'LEATHER', sQty: 12, rareCode: 'ALCHEMY_RARE_DIREBEAR', rareName: 'Spirit Paws' },
+        { id: 'bloodmoon_staff', name: 'Bloodmoon Staff', code: '2H_SHAPESHIFTER_MORGANA', pMat: 'PLANKS', pQty: 20, sMat: 'LEATHER', sQty: 12, artCode: 'ARTEFACT_2H_SHAPESHIFTER_MORGANA', artName: 'Werewolf Remnant', rareCode: 'ALCHEMY_RARE_WEREWOLF', rareName: 'Werewolf Fangs' },
+        { id: 'hellspawn_staff', name: 'Hellspawn Staff', code: '2H_SHAPESHIFTER_HELL', pMat: 'PLANKS', pQty: 20, sMat: 'LEATHER', sQty: 12, artCode: 'ARTEFACT_2H_SHAPESHIFTER_HELL', artName: 'Hellfire Imp Remnant', rareCode: 'ALCHEMY_RARE_IMP', rareName: "Imp's Horn" },
+        { id: 'earthrune_staff', name: 'Earthrune Staff', code: '2H_SHAPESHIFTER_KEEPER', pMat: 'PLANKS', pQty: 20, sMat: 'LEATHER', sQty: 12, artCode: 'ARTEFACT_2H_SHAPESHIFTER_KEEPER', artName: 'Runestone Golem Remnant', rareCode: 'ALCHEMY_RARE_ELEMENTAL', rareName: 'Runestone Tooth' },
+        { id: 'lightcaller', name: 'Lightcaller', code: '2H_SHAPESHIFTER_AVALON', pMat: 'PLANKS', pQty: 20, sMat: 'LEATHER', sQty: 12, artCode: 'ARTEFACT_2H_SHAPESHIFTER_AVALON', artName: 'Dawnbird Remnant', rareCode: 'ALCHEMY_RARE_EAGLE', rareName: 'Dawnfeather' },
+        { id: 'stillgaze_staff', name: 'Stillgaze Staff', code: '2H_SHAPESHIFTER_CRYSTAL', pMat: 'PLANKS', pQty: 20, sMat: 'LEATHER', sQty: 12, artCode: 'ARTEFACT_2H_SHAPESHIFTER_CRYSTAL', artName: 'Serpent Crystal' },
       ]),
 
       ...buildTreeItems('leather_hoods', 'hunter', 'Lymhurst', [
@@ -657,6 +671,29 @@
       if (!item || !item.artifactCode) return null;
       const t = Math.min(Math.max(Number(tier) || 4, 4), 8);
       return `T${t}_${item.artifactCode}`;
+    }
+
+    /**
+     * Rare Tracking Animal Remains for Shapeshifter Staffs (0% RRR).
+     * T4: 2x T3, T5: 1x T5, T6: 2x T5, T7: 1x T7, T8: 2x T7.
+     */
+    function getRarePartSpec(item, tier) {
+      if (!item || !item.rarePartCode) return null;
+      const t = Math.min(Math.max(Number(tier) || 4, 4), 8);
+      const map = {
+        4: { tier: 3, qty: 2, prefix: 'Rugged' },
+        5: { tier: 5, qty: 1, prefix: 'Fine' },
+        6: { tier: 5, qty: 2, prefix: 'Fine' },
+        7: { tier: 7, qty: 1, prefix: 'Excellent' },
+        8: { tier: 7, qty: 2, prefix: 'Excellent' },
+      };
+      const spec = map[t] || map[4];
+      return {
+        itemId: `T${spec.tier}_${item.rarePartCode}`,
+        tier: spec.tier,
+        qty: spec.qty,
+        name: `T${spec.tier} ${spec.prefix} ${item.rarePartName}`,
+      };
     }
 
     function getCraftedItemId(item, tier, enchantment = 0) {
@@ -1100,6 +1137,7 @@
       primaryMatPrice = 300,
       secondaryMatPrice = 300,
       artifactPrice = 0,
+      rarePartPrice = 0,
       emptyJournalPrice = 4000,
       fullJournalPrice = 12000,
       outputPrice = 10000,
@@ -1156,6 +1194,13 @@
       const artifactsReturned = 0;
       const artifactsLeftover = 0;
       const artifactPurchaseCost = artifactsBought * artUnitPrice;
+
+      // Rare Tracking Animal Remains (Shapeshifter Staffs, NEVER affected by RRR)
+      const rarePartSpec = getRarePartSpec(item, safeTier);
+      const hasRarePart = Boolean(rarePartSpec);
+      const rarePartUnitPrice = hasRarePart ? Math.max(0, Number(rarePartPrice) || 0) : 0;
+      const rarePartsBought = hasRarePart ? totalCrafts * rarePartSpec.qty : 0;
+      const rarePartPurchaseCost = rarePartsBought * rarePartUnitPrice;
 
       // Station Fee vs Feeding Station with Food
       const stationFoodMetrics = calculateStationFoodMetrics({
@@ -1240,8 +1285,8 @@
         saladBonus: effSaladBonus,
       });
 
-      // Buy Order Setup Fees (on net consumed materials + artifacts + empty journals + crafting food + station feed food)
-      const totalNetMaterialPurchase = netPrimaryCost + netSecondaryCost + artifactPurchaseCost + journalPurchaseCost + foodPurchaseCost + stationFeedCost;
+      // Buy Order Setup Fees (on net consumed materials + artifacts + rare parts + empty journals + crafting food + station feed food)
+      const totalNetMaterialPurchase = netPrimaryCost + netSecondaryCost + artifactPurchaseCost + rarePartPurchaseCost + journalPurchaseCost + foodPurchaseCost + stationFeedCost;
       const totalBuyOrderFee = totalNetMaterialPurchase * buyFeeRate;
 
       // Output Revenue & Sales Tax (Quality-Weighted EV vs Single Sell Price)
@@ -1268,6 +1313,7 @@
         netPrimaryCost +
         netSecondaryCost +
         artifactPurchaseCost +
+        rarePartPurchaseCost +
         journalPurchaseCost +
         foodPurchaseCost +
         stationFeedCost +
@@ -1316,6 +1362,10 @@
         artifactsReturned,
         artifactsLeftover,
         artifactPurchaseCost,
+        hasRarePart,
+        rarePartSpec,
+        rarePartsBought,
+        rarePartPurchaseCost,
         primaryPurchaseCost,
         secondaryPurchaseCost,
         leftoverPrimaryValue,
@@ -1452,6 +1502,7 @@
       ITEMS,
       getMaterialItemId,
       getArtifactItemId,
+      getRarePartSpec,
       getCraftedItemId,
       getJournalItemIds,
       getTotalMaterialsPerCraft,

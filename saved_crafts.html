@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Albion Online — Saved Crafts</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📋</text></svg>">
-  <script src="albion_crafting_rules.js?v=20261228-2"></script>
+  <script src="albion_crafting_rules.js?v=20261229-1"></script>
   <script src="albion_theme.js?v=20261228-1"></script>
   <style>
     :root {
@@ -705,6 +705,7 @@
           primaryMatPrice: Number(p.primaryMatPrice) || 0,
           secondaryMatPrice: Number(p.secondaryMatPrice) || 0,
           artifactPrice: Number(p.artifactPrice) || 0,
+          rarePartPrice: Number(p.rarePartPrice) || 0,
           emptyJournalPrice: Number(p.emptyJournalPrice) || 0,
           fullJournalPrice: Number(p.fullJournalPrice) || 0,
           outputPrice: Number(p.outputPrice) || 0,
@@ -866,6 +867,7 @@
         const pMat = C.MATERIALS[item.primaryMat];
         const sMat = item.secondaryMat ? C.MATERIALS[item.secondaryMat] : null;
         const hasArt = Boolean(item.artifactCode);
+        const rarePartSpec = C.getRarePartSpec(item, craft.tier);
         const p = craft.prices || (craft.prices = {});
         if (!p.qualityPrices) p.qualityPrices = { 1: p.outputPrice || 0, 2: p.outputPrice || 0, 3: p.outputPrice || 0, 4: p.outputPrice || 0, 5: p.outputPrice || 0 };
 
@@ -1032,6 +1034,12 @@
                 <input type="number" class="field-input ed-art" value="${p.artifactPrice || 0}" style="color: var(--purple);">
               </div>
             ` : ''}
+            ${rarePartSpec ? `
+              <div class="field-box" style="border-color: var(--cyan);">
+                <div class="field-label"><span style="color: var(--cyan);">${rarePartSpec.qty}× ${rarePartSpec.name}</span></div>
+                <input type="number" class="field-input ed-rare" value="${p.rarePartPrice || 0}" style="color: var(--cyan);">
+              </div>
+            ` : ''}
             ${craft.useJournals ? `
               <div class="field-box">
                 <div class="field-label"><span>Empty Journal Buy</span></div>
@@ -1146,6 +1154,7 @@
         bindNum('.ed-p1', 0, v => { craft.prices.primaryMatPrice = Math.round(v); });
         bindNum('.ed-p2', 0, v => { craft.prices.secondaryMatPrice = Math.round(v); });
         bindNum('.ed-art', 0, v => { craft.prices.artifactPrice = Math.round(v); });
+        bindNum('.ed-rare', 0, v => { craft.prices.rarePartPrice = Math.round(v); });
         bindNum('.ed-ej', 0, v => { craft.prices.emptyJournalPrice = Math.round(v); });
         bindNum('.ed-fj', 0, v => { craft.prices.fullJournalPrice = Math.round(v); });
         bindNum('.ed-out', 0, v => {

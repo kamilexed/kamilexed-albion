@@ -822,7 +822,7 @@ assert(
 );
 
 // Verify Equipment Trees (Swords, Axes, etc.), Artifact 0% RRR, and Outlands Hideout RRR
-assert(C.TREES.length === 31, 'All 31 Equipment & Accessory Trees registered across the 4 Stations', `Got: ${C.TREES.length}`);
+assert(C.TREES.length === 32, 'All 32 Equipment & Accessory Trees registered across the 4 Stations', `Got: ${C.TREES.length}`);
 assert(C.ITEMS.length >= 215, 'All 215+ weapons, armors, off-hands, bags, capes & tools loaded', `Count: ${C.ITEMS.length}`);
 
 const swordTreeItems = C.ITEMS.filter(i => i.treeId === 'swords');
@@ -1193,6 +1193,48 @@ assert(
   Math.abs((feeModeSim.netProfit - feedModeSim.netProfit) - (feedModeSim.stationFeedCost * 1.025)) < 0.01,
   'Feed Station mode keeps Station Fee editable alongside station food cost (+ buy order fee) in Net Profit',
   `SilverFee=${feedModeSim.totalStationFee}, FoodCost=${feedModeSim.stationFeedCost}`
+);
+
+// Verify Shapeshifter Staffs Tree (8 Staffs, Hunter Lodge, Caerleon +15%, Rare Animal Remains 0% RRR)
+const shapeTreeItems = C.ITEMS.filter(i => i.treeId === 'shapeshifterstaffs');
+const prowlingItem = C.ITEMS.find(i => i.id === 'prowling_staff');
+const bloodmoonItem = C.ITEMS.find(i => i.id === 'bloodmoon_staff');
+const stillgazeItem = C.ITEMS.find(i => i.id === 'stillgaze_staff');
+const prowlingT6Rare = C.getRarePartSpec(prowlingItem, 6);
+assert(
+  shapeTreeItems.length === 8 &&
+  prowlingItem.category === 'hunter' &&
+  prowlingItem.bonusCity === 'Caerleon' &&
+  C.getCraftedItemId(bloodmoonItem, 6, 1) === 'T6_2H_SHAPESHIFTER_MORGANA@1' &&
+  C.getArtifactItemId(bloodmoonItem, 6) === 'T6_ARTEFACT_2H_SHAPESHIFTER_MORGANA' &&
+  prowlingT6Rare.itemId === 'T5_ALCHEMY_RARE_PANTHER' &&
+  prowlingT6Rare.qty === 2 &&
+  C.getRarePartSpec(stillgazeItem, 6) === null,
+  'Shapeshifter Staffs tree has all 8 staffs with exact item IDs, artifacts, and Rare Animal Remains scaling'
+);
+
+const shapeSim = C.simulateCrafting({
+  itemId: 'prowling_staff',
+  tier: 6,
+  enchantment: 1,
+  cityId: 'Caerleon',
+  useFocus: false,
+  compound: true,
+  useJournals: false,
+  quantity: 10,
+  primaryMatPrice: 5000,
+  secondaryMatPrice: 5000,
+  rarePartPrice: 70000,
+  outputPrice: 400000,
+  buyFeeRate: 0.025,
+  marketFeeRate: 0.065,
+});
+assert(
+  shapeSim.hasRarePart === true &&
+  shapeSim.rarePartsBought === shapeSim.totalCrafts * 2 &&
+  shapeSim.rarePartPurchaseCost === shapeSim.rarePartsBought * 70000,
+  'Shapeshifter Rare Animal Remains have 0% RRR (2x per T6 craft) and deduct exact cost from production cost',
+  `Crafts=${shapeSim.totalCrafts}, RareParts=${shapeSim.rarePartsBought}, Cost=${shapeSim.rarePartPurchaseCost}`
 );
 
 console.log('\n=====================================================');
