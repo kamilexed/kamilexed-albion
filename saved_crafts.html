@@ -6,6 +6,7 @@
   <title>Albion Online — Saved Crafts</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📋</text></svg>">
   <script src="albion_crafting_rules.js?v=20261229-1"></script>
+  <script src="albion_price_store.js?v=20261120-3"></script>
   <script src="albion_theme.js?v=20261228-1"></script>
   <style>
     :root {
@@ -480,6 +481,14 @@
       </button>
     </div>
     <nav class="sidebar-nav">
+      <a href="crafting.html" class="sidebar-link" title="Crafting Calculator">
+        <span class="sidebar-link-icon">⚔️</span>
+        <span class="sidebar-link-label">Crafting</span>
+      </a>
+      <a href="saved_crafts.html" class="sidebar-link active" title="Saved Crafts">
+        <span class="sidebar-link-icon">📋</span>
+        <span class="sidebar-link-label">Saved Crafts</span>
+      </a>
       <a href="refining.html" class="sidebar-link" title="Refining Calculator">
         <span class="sidebar-link-icon">🔨</span>
         <span class="sidebar-link-label">Refining</span>
@@ -488,17 +497,9 @@
         <span class="sidebar-link-icon">🌱</span>
         <span class="sidebar-link-label">Farming</span>
       </a>
-      <a href="crafting.html" class="sidebar-link" title="Crafting Calculator">
-        <span class="sidebar-link-icon">⚔️</span>
-        <span class="sidebar-link-label">Crafting</span>
-      </a>
       <a href="prices.html" class="sidebar-link" title="Global Item Prices">
         <span class="sidebar-link-icon">💰</span>
         <span class="sidebar-link-label">Prices</span>
-      </a>
-      <a href="saved_crafts.html" class="sidebar-link active" title="Saved Crafts">
-        <span class="sidebar-link-icon">📋</span>
-        <span class="sidebar-link-label">Saved Crafts</span>
       </a>
     </nav>
   </aside>
@@ -579,6 +580,7 @@
   <script>
     (function () {
       const C = window.AlbionCraftingRules;
+      const PS = window.AlbionPriceStore;
       const SAVED_CRAFTS_KEY = 'ALBION_SAVED_CRAFTS_V1';
       const UI_STATE_KEY = 'ALBION_SAVED_CRAFTS_UI_V1';
 
@@ -610,6 +612,70 @@
         try {
           localStorage.setItem(SAVED_CRAFTS_KEY, JSON.stringify(savedCrafts));
         } catch (e) {}
+      }
+
+      function syncCraftsWithPriceStore(onlyNewer = false) {
+        if (!PS || typeof PS.loadAll !== 'function') return false;
+        const store = PS.loadAll();
+        if (!store || typeof store !== 'object') return false;
+
+        let changed = false;
+        savedCrafts.forEach(craft => {
+          const item = C.ITEMS.find(i => i.id === craft.itemId);
+          if (!item) return;
+          const t = Number(craft.tier) || 4;
+          const e = item.supportsEnchant === false ? 0 : (Number(craft.enchant) || 0);
+          if (!craft.prices) craft.prices = {};
+          if (!craft.prices.qualityPrices) {
+            const baseOut = Number(craft.prices.outputPrice) || 0;
+            craft.prices.qualityPrices = { 1: baseOut, 2: baseOut, 3: baseOut, 4: baseOut, 5: baseOut };
+          }
+          const manualAt = Number(craft.manualPriceAt) || 0;
+
+          const maybePull = (itemId, setter) => {
+            if (!itemId) return;
+            const entry = store[itemId];
+            if (!entry || typeof entry.price !== 'number') return;
+            const ts = Number(entry.updatedAt) || 0;
+            if (onlyNewer && manualAt > 0 && ts <= manualAt) return;
+            if (setter(Math.max(0, Math.round(entry.price)))) changed = true;
+          };
+
+          const pId = C.getMaterialItemId(item.primaryMat, t, e);
+          const sId = item.secondaryMat ? C.getMaterialItemId(item.secondaryMat, t, e) : null;
+          const artId = C.getArtifactItemId(item, t);
+          const rpSpec = C.getRarePartSpec(item, t);
+          const jIds = C.getJournalItemIds(item.category, t);
+          const outId = C.getCraftedItemId(item, t, e);
+          const activeSalad = C.SALADS.find(sl => sl.id === craft.saladId);
+          const sfMetrics = C.calculateStationFoodMetrics({ item, tier: t, enchantment: e, totalCrafts: 1, stationFoodId: craft.stationFoodId || 'auto' });
+
+          maybePull(pId, v => { if (craft.prices.primaryMatPrice !== v) { craft.prices.primaryMatPrice = v; return true; } return false; });
+          maybePull(sId, v => { if (craft.prices.secondaryMatPrice !== v) { craft.prices.secondaryMatPrice = v; return true; } return false; });
+          maybePull(artId, v => { if (craft.prices.artifactPrice !== v) { craft.prices.artifactPrice = v; return true; } return false; });
+          maybePull(rpSpec ? rpSpec.itemId : null, v => { if (craft.prices.rarePartPrice !== v) { craft.prices.rarePartPrice = v; return true; } return false; });
+          maybePull(jIds.emptyId, v => { if (craft.prices.emptyJournalPrice !== v) { craft.prices.emptyJournalPrice = v; return true; } return false; });
+          maybePull(jIds.fullId, v => { if (craft.prices.fullJournalPrice !== v) { craft.prices.fullJournalPrice = v; return true; } return false; });
+          maybePull(activeSalad ? activeSalad.itemId : null, v => { if (craft.prices.saladPrice !== v) { craft.prices.saladPrice = v; return true; } return false; });
+          maybePull(sfMetrics && sfMetrics.food ? sfMetrics.food.itemId : null, v => { if (craft.prices.stationFoodPrice !== v) { craft.prices.stationFoodPrice = v; return true; } return false; });
+          maybePull(outId, v => {
+            let c = false;
+            if (craft.prices.outputPrice !== v) { craft.prices.outputPrice = v; c = true; }
+            if (craft.prices.qualityPrices[1] !== v) { craft.prices.qualityPrices[1] = v; c = true; }
+            return c;
+          });
+          for (let q = 1; q <= 5; q++) {
+            maybePull(`${outId}__Q${q}`, v => {
+              let c = false;
+              if (craft.prices.qualityPrices[q] !== v) { craft.prices.qualityPrices[q] = v; c = true; }
+              if (q === 1 && craft.prices.outputPrice !== v) { craft.prices.outputPrice = v; c = true; }
+              return c;
+            });
+          }
+        });
+
+        if (changed) persistCrafts();
+        return changed;
       }
 
       function loadUi() {
@@ -757,7 +823,7 @@
         setPill('.pill-sfp', craft.useFocus && sim.silverPerFocus !== null ? `${sim.silverPerFocus.toFixed(1)}` : 'Off');
         setPill('.pill-fame', `${gainedFamePerCraft.toLocaleString()}`);
         setPill('.pill-food', `${sfm.foodNeeded.toLocaleString()} ${shortFood}`);
-        setPill('.pill-journals', craft.useJournals ? `${journalsWhole.toLocaleString()} T${craft.tier} ${shortJournal}` : 'Off');
+        setPill('.pill-journals', craft.useJournals ? `${journalsWhole.toLocaleString()} ${shortJournal}` : 'Off');
 
         // Update mini KPI strip inside editor if open
         const miniProfit = cardEl.querySelector('.mini-profit');
@@ -772,7 +838,7 @@
           cardEl.querySelector('.mini-station-food').innerText =
             `${sfm.foodNeeded.toLocaleString()} ${shortFood} (${Math.round(sfm.totalNutritionNeeded).toLocaleString()} Nut.)`;
           cardEl.querySelector('.mini-journals').innerText = craft.useJournals
-            ? `${journalsWhole.toLocaleString()} (${sim.journalsFilled.toFixed(1)} exact) T${craft.tier} ${shortJournal}`
+            ? `${journalsWhole.toLocaleString()} (${sim.journalsFilled.toFixed(1)} exact) ${shortJournal}`
             : 'Journals Off';
           cardEl.querySelector('.mini-station-fee').innerText =
             `${Math.round(sim.totalStationFee).toLocaleString()} s fee${craft.feedStation ? ` + ${Math.round(sim.stationFeedCost).toLocaleString()} s food` : ''}`;
@@ -812,7 +878,7 @@
             totalJournalsWhole += jWhole;
             totalJournalsExact += entry.sim.journalsFilled;
             const jIds = C.getJournalItemIds(entry.item.category, entry.craft.tier);
-            const jLabel = `T${entry.craft.tier} ${jIds.journalName.replace(/\s+Journal$/, '')}`;
+            const jLabel = jIds.journalName.replace(/\s+Journal$/, '');
             journalsByType.set(jLabel, (journalsByType.get(jLabel) || 0) + jWhole);
           }
         });
@@ -1147,19 +1213,20 @@
         bindNum('.ed-quantity', 1, v => { craft.quantity = Math.max(1, Math.round(v)); });
         bindNum('.ed-custom-rrr', 0, v => { craft.customRRR = Math.min(95, v); });
         bindNum('.ed-station-tax', 0, v => { craft.stationTax = v; });
-        bindNum('.ed-salad-price', 0, v => { craft.prices.saladPrice = Math.round(v); });
-        bindNum('.ed-station-food-price', 0, v => { craft.prices.stationFoodPrice = Math.round(v); });
+        bindNum('.ed-salad-price', 0, v => { craft.prices.saladPrice = Math.round(v); craft.manualPriceAt = Date.now(); });
+        bindNum('.ed-station-food-price', 0, v => { craft.prices.stationFoodPrice = Math.round(v); craft.manualPriceAt = Date.now(); });
         bindNum('.ed-mastery', 0, v => { craft.mastery = Math.min(100, Math.round(v)); });
         bindNum('.ed-spec', 0, v => { craft.spec = Math.min(100, Math.round(v)); });
-        bindNum('.ed-p1', 0, v => { craft.prices.primaryMatPrice = Math.round(v); });
-        bindNum('.ed-p2', 0, v => { craft.prices.secondaryMatPrice = Math.round(v); });
-        bindNum('.ed-art', 0, v => { craft.prices.artifactPrice = Math.round(v); });
-        bindNum('.ed-rare', 0, v => { craft.prices.rarePartPrice = Math.round(v); });
-        bindNum('.ed-ej', 0, v => { craft.prices.emptyJournalPrice = Math.round(v); });
-        bindNum('.ed-fj', 0, v => { craft.prices.fullJournalPrice = Math.round(v); });
+        bindNum('.ed-p1', 0, v => { craft.prices.primaryMatPrice = Math.round(v); craft.manualPriceAt = Date.now(); });
+        bindNum('.ed-p2', 0, v => { craft.prices.secondaryMatPrice = Math.round(v); craft.manualPriceAt = Date.now(); });
+        bindNum('.ed-art', 0, v => { craft.prices.artifactPrice = Math.round(v); craft.manualPriceAt = Date.now(); });
+        bindNum('.ed-rare', 0, v => { craft.prices.rarePartPrice = Math.round(v); craft.manualPriceAt = Date.now(); });
+        bindNum('.ed-ej', 0, v => { craft.prices.emptyJournalPrice = Math.round(v); craft.manualPriceAt = Date.now(); });
+        bindNum('.ed-fj', 0, v => { craft.prices.fullJournalPrice = Math.round(v); craft.manualPriceAt = Date.now(); });
         bindNum('.ed-out', 0, v => {
           craft.prices.outputPrice = Math.round(v);
           craft.prices.qualityPrices[1] = Math.round(v);
+          craft.manualPriceAt = Date.now();
         });
 
         editor.querySelectorAll('.ed-qprice').forEach(qEl => {
@@ -1169,6 +1236,7 @@
             const v = Math.max(0, Math.round(parseFloat(e.target.value) || 0));
             craft.prices.qualityPrices[q] = v;
             if (q === 1) craft.prices.outputPrice = v;
+            craft.manualPriceAt = Date.now();
             persistCrafts();
             updateCraftSummaryDom(cardEl, craft);
           };
@@ -1315,6 +1383,12 @@
 
       loadUi();
       loadCrafts();
+      syncCraftsWithPriceStore(true);
+      if (PS && typeof PS.onExternalChange === 'function') {
+        PS.onExternalChange(() => {
+          if (syncCraftsWithPriceStore(true)) render();
+        });
+      }
       render();
     })();
   </script>

@@ -69,6 +69,10 @@
       min-height: 100vh;
     }
 
+    body.simple-mode .advanced-only {
+      display: none !important;
+    }
+
     /* Full-Height Fixed Left Side Menu */
     .left-sidebar {
       position: fixed;
@@ -431,25 +435,42 @@
       min-width: 0;
       width: 100%;
       white-space: normal;
-      padding: 7px 8px;
-      font-size: 11px;
+      padding: 4px 10px 4px 5px;
+      font-size: 12px;
+      min-height: 52px;
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      justify-content: flex-start;
+      text-align: left;
+      gap: 10px;
     }
 
     .crop-btn-row {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 10px;
+      justify-content: flex-start;
+      min-width: 0;
+      width: 100%;
+    }
+
+    .crop-btn-text {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
       justify-content: center;
       min-width: 0;
-      max-width: 100%;
+      line-height: 1.25;
     }
 
     .crop-btn-icon {
-      width: 24px;
-      height: 24px;
-      border-radius: 4px;
+      width: 44px;
+      height: 44px;
+      border-radius: 6px;
       background: #000000;
       border: 1px solid var(--border-subtle);
+      object-fit: contain;
       flex-shrink: 0;
     }
 
@@ -921,6 +942,14 @@
       </button>
     </div>
     <nav class="sidebar-nav">
+      <a href="crafting.html" class="sidebar-link active" title="Crafting Calculator">
+        <span class="sidebar-link-icon">⚔️</span>
+        <span class="sidebar-link-label">Crafting</span>
+      </a>
+      <a href="saved_crafts.html" class="sidebar-link" title="Saved Crafts">
+        <span class="sidebar-link-icon">📋</span>
+        <span class="sidebar-link-label">Saved Crafts</span>
+      </a>
       <a href="refining.html" class="sidebar-link" title="Refining Calculator">
         <span class="sidebar-link-icon">🔨</span>
         <span class="sidebar-link-label">Refining</span>
@@ -929,17 +958,9 @@
         <span class="sidebar-link-icon">🌱</span>
         <span class="sidebar-link-label">Farming</span>
       </a>
-      <a href="crafting.html" class="sidebar-link active" title="Crafting Calculator">
-        <span class="sidebar-link-icon">⚔️</span>
-        <span class="sidebar-link-label">Crafting</span>
-      </a>
       <a href="prices.html" class="sidebar-link" title="Global Item Prices">
         <span class="sidebar-link-icon">💰</span>
         <span class="sidebar-link-label">Prices</span>
-      </a>
-      <a href="saved_crafts.html" class="sidebar-link" title="Saved Crafts">
-        <span class="sidebar-link-icon">📋</span>
-        <span class="sidebar-link-label">Saved Crafts</span>
       </a>
     </nav>
   </aside>
@@ -956,20 +977,24 @@
               Premium: <span style="color: var(--gold);">ON (4%)</span>
             </button>
 
-            <button id="buyOrderToggle" class="btn-toggle active" type="button" title="Buy Order (2.5% setup fee) vs Instant Buy (0% fee)">
+            <button id="buyOrderToggle" class="btn-toggle active advanced-only" type="button" title="Buy Order (2.5% setup fee) vs Instant Buy (0% fee)">
               Buy: <span style="color: var(--accent);">Order (2.5%)</span>
             </button>
 
-            <button id="orderTypeToggle" class="btn-toggle active" type="button" title="Sell Order (tax + 2.5% setup fee) vs Instant Sell (tax only)">
+            <button id="orderTypeToggle" class="btn-toggle active advanced-only" type="button" title="Sell Order (tax + 2.5% setup fee) vs Instant Sell (tax only)">
               Sell: <span style="color: var(--accent);">Order (6.5%)</span>
             </button>
 
-            <button id="directTradeToggle" class="btn-toggle" type="button" title="Direct player-to-player trade (0% market sales tax &amp; setup fee)">
+            <button id="directTradeToggle" class="btn-toggle advanced-only" type="button" title="Direct player-to-player trade (0% market sales tax &amp; setup fee)">
               Trade: <span style="color: var(--text-muted);">OFF</span>
             </button>
           </div>
 
           <div class="controls-cluster">
+            <button id="simpleModeToggle" class="btn-toggle active" type="button" title="Simple Mode hides advanced options to keep the screen clean for newer users">
+              Simple Mode: <span style="color: var(--success);">ON</span>
+            </button>
+
             <button id="openSpecsBtn" class="pill-select" type="button" style="border-color: var(--border); color: var(--t4-color);">
               Specs (<span id="specSummaryBadge">100/100</span>)
             </button>
@@ -986,21 +1011,21 @@
               ⚡ Focus: <span style="color: var(--cyan);">ON</span>
             </button>
 
-            <button id="compoundToggle" class="btn-toggle active" type="button" title="Re-craft returned refined materials iteratively (Artifacts &amp; Journals are never affected by RRR)">
+            <button id="compoundToggle" class="btn-toggle active advanced-only" type="button" title="Re-craft returned refined materials iteratively (Artifacts &amp; Journals are never affected by RRR)">
               Compounding: <span style="color: var(--success);">ON</span>
             </button>
 
-            <button id="journalToggle" class="btn-toggle active" type="button" title="Fill Crafting Journals while crafting (Journals are never affected by RRR)">
+            <button id="journalToggle" class="btn-toggle active advanced-only" type="button" title="Fill Crafting Journals while crafting (Journals are never affected by RRR)">
               Journals: <span style="color: var(--gold);">ON</span>
             </button>
 
-            <select id="foodTopSelect" class="pill-select" style="color: var(--success);" title="Select food eaten before crafting (boosts Crafting Quality &amp; Speed)"></select>
+            <select id="foodTopSelect" class="pill-select advanced-only" style="color: var(--success);" title="Select food eaten before crafting (boosts Crafting Quality &amp; Speed)"></select>
 
-            <button id="qualityPricingToggle" class="btn-toggle" type="button" title="ON: Weight Q1-Q5 market prices by Quality Roll probability (EV) · OFF: Use a single sell price">
+            <button id="qualityPricingToggle" class="btn-toggle advanced-only" type="button" title="ON: Weight Q1-Q5 market prices by Quality Roll probability (EV) · OFF: Use a single sell price">
               Quality Pricing: <span style="color: var(--text-muted);">OFF (Single)</span>
             </button>
 
-            <button id="feedStationToggle" class="btn-toggle" type="button" title="Feed the crafting station with food (counts required food &amp; adds food cost while keeping Station Fee editable)">
+            <button id="feedStationToggle" class="btn-toggle advanced-only" type="button" title="Feed the crafting station with food (counts required food &amp; adds food cost while keeping Station Fee editable)">
               Feed Station: <span style="color: var(--text-muted);">OFF</span>
             </button>
           </div>
@@ -1128,7 +1153,7 @@
 
             <!-- Daily Bonus & Station Tax -->
             <div class="field-row field-row-2" style="margin-bottom: 12px;">
-              <div class="field-box">
+              <div class="field-box advanced-only">
                 <div class="field-label"><span>Daily Production Event</span></div>
                 <select id="dailyBonusSelect" class="field-input">
                   <option value="0">None (0%)</option>
@@ -1147,7 +1172,7 @@
             </div>
 
             <!-- Feed Station with Food Panel (Visible when Feed Station is ON in Top Header) -->
-            <div class="field-box" id="feedStationControls" style="display: none; margin-bottom: 12px; border-color: var(--border);">
+            <div class="field-box advanced-only" id="feedStationControls" style="display: none; margin-bottom: 12px; border-color: var(--border);">
               <div class="field-label" style="margin-bottom: 8px;">
                 <span style="color: var(--gold); font-weight: 700;">Feed Station with Food</span>
                 <span id="stationFeedEqBadge" style="font-size: 11px; font-family: monospace; color: var(--gold);">≈ 0 s / 100 Nut.</span>
@@ -1175,7 +1200,7 @@
             </div>
 
             <!-- Food Eaten Before Crafting -->
-            <div class="field-box" style="margin-bottom: 12px;">
+            <div class="field-box advanced-only" style="margin-bottom: 12px;">
               <div class="field-label">
                 <span>Food Eaten Before Crafting</span>
                 <span id="saladEffectBadge" style="font-size: 10px; color: var(--success);">No Food (+0 Quality)</span>
@@ -1255,7 +1280,7 @@
               <input type="number" id="rarePartPriceInput" min="0" class="field-input" value="18000" style="color: var(--cyan);">
             </div>
 
-            <div class="field-box" id="emptyJournalBox">
+            <div class="field-box advanced-only" id="emptyJournalBox">
               <div class="field-label">
                 <span id="emptyJournalPriceLabel">Empty Journal Buy</span>
                 <button type="button" id="emptyJournalAgeBadge" class="price-age age-stale" title="Click to refresh price from Europe AODP">Manual</button>
@@ -1263,7 +1288,7 @@
               <input type="number" id="emptyJournalPriceInput" min="0" class="field-input" value="3500">
             </div>
 
-            <div class="field-box" id="fullJournalBox">
+            <div class="field-box advanced-only" id="fullJournalBox">
               <div class="field-label">
                 <span id="fullJournalPriceLabel">Full Journal Sell</span>
                 <button type="button" id="fullJournalAgeBadge" class="price-age age-stale" title="Click to refresh price from Europe AODP">Manual</button>
@@ -1271,7 +1296,7 @@
               <input type="number" id="fullJournalPriceInput" min="0" class="field-input" value="11500" style="color: var(--gold);">
             </div>
 
-            <div class="field-box" id="saladPriceBox" style="display: none;">
+            <div class="field-box advanced-only" id="saladPriceBox" style="display: none;">
               <div class="field-label">
                 <span id="saladPriceLabel" style="color: var(--success);">Crafting Food Cost</span>
                 <button type="button" id="saladAgeBadge" class="price-age age-stale" title="Click to refresh price from Europe AODP">Manual</button>
@@ -1343,7 +1368,7 @@
         </section>
 
         <!-- Quality Roll Chances Card -->
-        <section class="card">
+        <section class="card advanced-only">
           <div class="card-header">
             <h2 class="card-title">Quality Roll Chances</h2>
             <span id="qualityBonusSummary" style="font-size: 11px; color: var(--gold); font-family: monospace; font-weight: 700;" data-tooltip="Quality Bonus = Mastery (0.75/lvl) + Active Spec (6/lvl) + Tree Cross-Spec + Focus (+50) + Salad. Each +100 Quality Bonus grants 1 extra quality roll.">
@@ -1354,7 +1379,7 @@
         </section>
 
         <!-- Financial Breakdown & Export -->
-        <section class="card">
+        <section class="card advanced-only">
           <div class="card-header">
             <h2 class="card-title">Financial Breakdown &amp; Export</h2>
             <div style="display: flex; gap: 8px;">
@@ -1445,7 +1470,7 @@
             <div id="profitMarginSub" class="kpi-sub">0.0% ROI · 0 / craft</div>
           </div>
 
-          <div class="kpi-card">
+          <div class="kpi-card advanced-only">
             <div class="kpi-label">Silver / Focus (S/FP)</div>
             <div id="silverFocusVal" class="kpi-val" style="color: var(--cyan);" data-tooltip="Net Profit divided by Total Focus Points consumed">
               0 S/FP
@@ -1475,7 +1500,7 @@
             <div id="unitCraftCostSub" class="kpi-sub">vs 0 Market</div>
           </div>
 
-          <div class="kpi-card">
+          <div class="kpi-card advanced-only">
             <div class="kpi-label">Fame Gained / Craft</div>
             <div id="famePerCraftVal" class="kpi-val" style="color: #93c5fd;" data-tooltip="Destiny Board Crafting Fame gained per item (Base Fame × 1.5 when Premium is ON; Journals always fill from Base Fame)">
               0 Fame
@@ -1483,7 +1508,7 @@
             <div id="fameTotalSub" class="kpi-sub">Total: 0 Fame</div>
           </div>
 
-          <div class="kpi-card">
+          <div class="kpi-card advanced-only">
             <div class="kpi-label">Station Food Needed</div>
             <div id="stationFoodNeededVal" class="kpi-val" style="color: var(--gold);" data-tooltip="Amount of station food required to supply the total crafting nutrition for this batch (Favorite station food gives 2× nutrition)">
               0 Food
@@ -1597,6 +1622,7 @@
       let selectedSaladId = 'none';
       let useQualityPricing = false;
       let feedStation = false;
+      let simpleMode = true;
       let selectedStationFoodId = 'auto';
       let stationTax = 400;
       let quantity = 10;
@@ -1766,6 +1792,7 @@
       const saladSelect = document.getElementById('saladSelect');
       const foodTopSelect = document.getElementById('foodTopSelect');
       const qualityPricingToggle = document.getElementById('qualityPricingToggle');
+      const simpleModeToggle = document.getElementById('simpleModeToggle');
       const stationTaxBox = document.getElementById('stationTaxBox');
       const stationTaxInput = document.getElementById('stationTaxInput');
       const feedStationToggle = document.getElementById('feedStationToggle');
@@ -1931,31 +1958,35 @@
         premiumToggle.className = 'btn-toggle' + (hasPremium ? ' active' : '');
         premiumToggle.innerHTML = `Premium: <span style="color: ${hasPremium ? 'var(--gold)' : 'var(--danger)'};">${hasPremium ? 'ON (4%)' : 'OFF (8%)'}</span>`;
 
-        buyOrderToggle.className = 'btn-toggle' + (buyOrderType === 'buy_order' ? ' active' : '');
+        buyOrderToggle.className = 'btn-toggle advanced-only' + (buyOrderType === 'buy_order' ? ' active' : '');
         buyOrderToggle.innerHTML = `Buy: <span style="color: ${buyOrderType === 'buy_order' ? 'var(--accent)' : 'var(--success)'};">${buyOrderType === 'buy_order' ? `Order (${buyTaxPct}%)` : `Instant (${buyTaxPct}%)`}</span>`;
 
         orderTypeToggle.disabled = directTrade;
-        orderTypeToggle.className = 'btn-toggle' + (!directTrade && orderType === 'sell_order' ? ' active' : '');
+        orderTypeToggle.className = 'btn-toggle advanced-only' + (!directTrade && orderType === 'sell_order' ? ' active' : '');
         orderTypeToggle.innerHTML = directTrade
           ? `Sell: <span style="color: var(--text-muted);">Trade (0%)</span>`
           : `Sell: <span style="color: var(--accent);">${orderType === 'sell_order' ? `Order (${sellTaxPct}%)` : `Instant (${sellTaxPct}%)`}</span>`;
 
-        directTradeToggle.className = 'btn-toggle' + (directTrade ? ' active' : '');
+        directTradeToggle.className = 'btn-toggle advanced-only' + (directTrade ? ' active' : '');
         directTradeToggle.innerHTML = `Trade: <span style="color: ${directTrade ? 'var(--success)' : 'var(--text-muted)'};">${directTrade ? 'ON (0%)' : 'OFF'}</span>`;
 
         focusToggle.className = 'btn-toggle' + (useFocus ? ' active' : '');
         focusToggle.innerHTML = `⚡ Focus: <span style="color: ${useFocus ? 'var(--cyan)' : 'var(--text-muted)'};">${useFocus ? 'ON' : 'OFF'}</span>`;
 
-        compoundToggle.className = 'btn-toggle' + (compound ? ' active' : '');
+        compoundToggle.className = 'btn-toggle advanced-only' + (compound ? ' active' : '');
         compoundToggle.innerHTML = `Compounding: <span style="color: ${compound ? 'var(--success)' : 'var(--text-muted)'};">${compound ? 'ON' : 'OFF'}</span>`;
 
-        journalToggle.className = 'btn-toggle' + (useJournals ? ' active' : '');
+        journalToggle.className = 'btn-toggle advanced-only' + (useJournals ? ' active' : '');
         journalToggle.innerHTML = `Journals: <span style="color: ${useJournals ? 'var(--gold)' : 'var(--text-muted)'};">${useJournals ? 'ON' : 'OFF'}</span>`;
 
-        qualityPricingToggle.className = 'btn-toggle' + (useQualityPricing ? ' active' : '');
+        document.body.classList.toggle('simple-mode', simpleMode);
+        simpleModeToggle.className = 'btn-toggle' + (simpleMode ? ' active' : '');
+        simpleModeToggle.innerHTML = `Simple Mode: <span style="color: ${simpleMode ? 'var(--success)' : 'var(--text-muted)'};">${simpleMode ? 'ON' : 'OFF'}</span>`;
+
+        qualityPricingToggle.className = 'btn-toggle advanced-only' + (useQualityPricing ? ' active' : '');
         qualityPricingToggle.innerHTML = `Quality Pricing: <span style="color: ${useQualityPricing ? 'var(--success)' : 'var(--text-muted)'};">${useQualityPricing ? 'ON (EV)' : 'OFF (Single)'}</span>`;
-        singleSellBox.style.display = useQualityPricing ? 'none' : 'block';
-        qualitySellPanel.style.display = useQualityPricing ? 'block' : 'none';
+        singleSellBox.style.display = (!simpleMode && useQualityPricing) ? 'none' : 'block';
+        qualitySellPanel.style.display = (!simpleMode && useQualityPricing) ? 'block' : 'none';
 
         hideoutConfigContainer.style.display = selectedCity.id === 'Hideout' ? 'block' : 'none';
         customRRRContainer.style.display = selectedCity.id === 'Custom' ? 'block' : 'none';
@@ -1990,7 +2021,7 @@
         stationTaxInput.value = stationTax;
 
         populateStationFoodSelect();
-        feedStationToggle.className = 'btn-toggle' + (feedStation ? ' active' : '');
+        feedStationToggle.className = 'btn-toggle advanced-only' + (feedStation ? ' active' : '');
         feedStationToggle.innerHTML = `Feed Station: <span style="color: ${feedStation ? 'var(--gold)' : 'var(--text-muted)'};">${feedStation ? 'ON' : 'OFF'}</span>`;
         feedStationControls.style.display = feedStation ? 'block' : 'none';
 
@@ -2033,6 +2064,7 @@
             saladId: selectedSaladId,
             useQualityPricing,
             feedStation,
+            simpleMode,
             stationFoodId: selectedStationFoodId,
             stationTax,
             quantity,
@@ -2041,7 +2073,7 @@
             hideoutPowerLevel,
             hideoutBiomeMatch,
             sidebarExpanded: leftSidebar.classList.contains('expanded'),
-            priceMatrixVisible: mainLayout.classList.contains('has-sidebar'),
+            priceMatrixVisible: priceMatrixSidebar.style.display !== 'none',
             prices: savedPrices,
           };
           localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(payload));
@@ -2091,6 +2123,7 @@
           if (s.saladId && C.SALADS.some(sl => sl.id === s.saladId)) selectedSaladId = s.saladId;
           if (typeof s.useQualityPricing === 'boolean') useQualityPricing = s.useQualityPricing;
           if (typeof s.feedStation === 'boolean') feedStation = s.feedStation;
+          if (typeof s.simpleMode === 'boolean') simpleMode = s.simpleMode;
           if (s.stationFoodId && (s.stationFoodId === 'auto' || C.STATION_FOODS.some(f => f.id === s.stationFoodId))) {
             selectedStationFoodId = s.stationFoodId;
           }
@@ -2111,8 +2144,9 @@
             sidebarToggleBtn.innerText = s.sidebarExpanded ? '✕' : '☰';
           }
           if (typeof s.priceMatrixVisible === 'boolean') {
-            mainLayout.classList.toggle('has-sidebar', s.priceMatrixVisible);
-            priceMatrixColumn.style.display = s.priceMatrixVisible ? 'flex' : 'none';
+            mainLayout.classList.add('has-sidebar');
+            priceMatrixColumn.style.display = 'flex';
+            priceMatrixSidebar.style.display = s.priceMatrixVisible ? 'block' : 'none';
             togglePriceMatrixBtn.className = 'btn-toggle' + (s.priceMatrixVisible ? ' active' : '');
           }
           if (s.prices && typeof s.prices === 'object') {
@@ -2218,10 +2252,11 @@
           const iconId = `T${selectedTier}_${tree.iconCode}`;
           btn.innerHTML = `
             <div class="crop-btn-row">
-              <img class="crop-btn-icon" src="${C.getRenderUrl(iconId, 1, 32)}" alt="${tree.name}">
-              <span style="color: var(--text);">${tree.name}</span>
+              <img class="crop-btn-icon" src="${C.getRenderUrl(iconId, 1, 64)}" alt="${tree.name}">
+              <div class="crop-btn-text">
+                <span style="color: var(--text); font-weight: 700;">${tree.name}</span>
+              </div>
             </div>
-            <span class="sub" style="color: var(--gold);">+15% ${tree.bonusCity}</span>
           `;
           btn.onclick = () => {
             selectedTree = tree;
@@ -2257,10 +2292,12 @@
             : `<span class="sub" style="color: var(--text-muted);">Standard · ${item.primaryQty + item.secondaryQty} Mats</span>`;
           btn.innerHTML = `
             <div class="crop-btn-row">
-              <img class="crop-btn-icon" src="${C.getRenderUrl(previewId, 1, 32)}" alt="${item.name}">
-              <span style="color: var(--text);">${item.name}</span>
+              <img class="crop-btn-icon" src="${C.getRenderUrl(previewId, 1, 64)}" alt="${item.name}">
+              <div class="crop-btn-text">
+                <span style="color: var(--text); font-weight: 700;">${item.name}</span>
+                ${subHtml}
+              </div>
             </div>
-            ${subHtml}
           `;
           btn.onclick = () => {
             selectedItem = item;
@@ -2468,6 +2505,7 @@
       compoundToggle.onclick = () => { compound = !compound; syncControlsUI(); render(); };
       journalToggle.onclick = () => { useJournals = !useJournals; syncControlsUI(); render(); };
       qualityPricingToggle.onclick = () => { useQualityPricing = !useQualityPricing; syncControlsUI(); render(); };
+      simpleModeToggle.onclick = () => { simpleMode = !simpleMode; syncControlsUI(); render(); };
 
       hideoutZoneQualitySelect.onchange = (e) => {
         hideoutZoneQuality = Math.min(Math.max(parseInt(e.target.value) || 6, 1), 6);
@@ -2620,8 +2658,10 @@
       };
 
       togglePriceMatrixBtn.onclick = () => {
-        const isOpen = mainLayout.classList.toggle('has-sidebar');
-        priceMatrixColumn.style.display = isOpen ? 'flex' : 'none';
+        const isOpen = priceMatrixSidebar.style.display === 'none';
+        mainLayout.classList.add('has-sidebar');
+        priceMatrixColumn.style.display = 'flex';
+        priceMatrixSidebar.style.display = isOpen ? 'block' : 'none';
         togglePriceMatrixBtn.className = 'btn-toggle' + (isOpen ? ' active' : '');
         saveSession();
       };
