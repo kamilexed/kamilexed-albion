@@ -280,10 +280,35 @@
     .btn-danger:hover { background: #2c1212; border-color: var(--danger); }
 
     .kpi-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      display: flex;
+      flex-wrap: nowrap;
+      align-items: stretch;
       gap: 8px;
       margin-bottom: 14px;
+      overflow-x: auto;
+    }
+    .kpi-grid > .kpi-card {
+      flex: 0 0 auto;
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+    }
+    .kpi-grid > .kpi-card.kpi-materials-card {
+      flex: 1 1 auto;
+      min-width: fit-content;
+    }
+    .kpi-grid .sc-recipe-stack img {
+      width: 30px;
+      height: 30px;
+    }
+    .sc-item-focus-toggle {
+      cursor: pointer;
+      transition: background 0.14s ease, filter 0.14s ease;
+      user-select: none;
+    }
+    .sc-item-focus-toggle:hover {
+      background: var(--surface-hover);
+      filter: brightness(1.12);
     }
     .sc-inline-row {
       display: flex;
@@ -656,10 +681,10 @@
         </div>
       </div>
 
-      <div class="kpi-card" style="border-left-color: var(--text-muted);">
-        <div class="sc-inline-row" style="flex-wrap: wrap; gap: 8px;">
+      <div class="kpi-card kpi-materials-card" style="border-left-color: var(--text-muted);">
+        <div class="sc-inline-row" style="flex-wrap: nowrap; gap: 8px;">
           <span class="sc-inline-label" style="color: var(--text-muted);">Total Materials</span>
-          <div id="kpiTotalMaterialsList" class="sc-materials-wrap"></div>
+          <div id="kpiTotalMaterialsList" class="sc-materials-wrap" style="flex-wrap: nowrap;"></div>
         </div>
       </div>
     </div>
@@ -928,13 +953,25 @@
               <span class="sc-split-divider"></span>
               <span style="color:${profitColor};font-weight:700;font-size:11px;white-space:nowrap;">${Math.round(sim.profitMargin)}% ROI | ${Math.round(sim.profitPerCraft).toLocaleString('en-US')} / craft</span>
             </div>
-            <div class="sc-item-kpi-row" style="border-left-color: ${focusColor};">
+            <div class="sc-item-kpi-row sc-item-focus-toggle" style="border-left-color: ${focusColor};" title="Click to toggle Focus ON/OFF">
               <span class="sc-inline-label" style="color: ${focusColor};">Focus</span>
               <span class="sc-split-divider"></span>
               <span style="color:${focusColor};font-weight:800;font-size:13px;white-space:nowrap;">${hasFocusVal ? `${Math.round(sim.silverPerFocus).toLocaleString('en-US')} S/FP` : 'Off'}</span>
               ${hasFocusVal ? `<span class="sc-split-divider"></span><span style="color:${focusColor};font-weight:700;font-size:11px;white-space:nowrap;">${Math.round(sim.totalFocusCost).toLocaleString('en-US')} FP (${Math.round(sim.focusPerCraft).toLocaleString('en-US')}/craft)</span>` : ''}
             </div>
           `;
+          const focusToggleEl = kpiBlock.querySelector('.sc-item-focus-toggle');
+          if (focusToggleEl) {
+            focusToggleEl.onclick = () => {
+              craft.useFocus = !craft.useFocus;
+              persistCrafts();
+              if (expandedIds.has(craft.id)) {
+                render();
+              } else {
+                updateCraftSummaryDom(cardEl, craft);
+              }
+            };
+          }
         }
 
         // Update mini KPI strip inside editor if open
