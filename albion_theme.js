@@ -1028,6 +1028,81 @@
         border-color: var(--border-subtle);
       }
 
+      /* Apply Crafting's Unified + Left-Stripe style to Saved Crafts, Refining, Farming & Prices */
+      .main-column .kpi-grid,
+      .container .kpi-grid,
+      .main-shell > .kpi-grid {
+        gap: 8px;
+      }
+      .kpi-card {
+        background: var(--surface) !important;
+        border-top: 1px solid var(--border-subtle) !important;
+        border-right: 1px solid var(--border-subtle) !important;
+        border-bottom: 1px solid var(--border-subtle) !important;
+        border-left-width: 3px !important;
+        border-left-style: solid !important;
+        border-left-color: var(--accent);
+        border-radius: 6px;
+      }
+      .kpi-grid > .kpi-card:nth-child(1) { border-left-color: var(--success); }
+      .kpi-grid > .kpi-card:nth-child(2) { border-left-color: var(--cyan); }
+      .kpi-grid > .kpi-card:nth-child(3) { border-left-color: var(--gold); }
+      .kpi-grid > .kpi-card:nth-child(4) { border-left-color: var(--purple); }
+      .kpi-grid > .kpi-card:nth-child(5) { border-left-color: var(--accent); }
+      .kpi-grid > .kpi-card:nth-child(6) { border-left-color: #93c5fd; }
+
+      .side-price-panel {
+        border: 1px solid var(--border-subtle) !important;
+        background: var(--surface) !important;
+        border-radius: 10px;
+      }
+      .btn-item:not(.active),
+      .btn-toggle:not(.active),
+      .crop-btn:not(.active),
+      .tab-btn:not(.active),
+      .tier-btn:not(.active),
+      .pill-select {
+        border-color: var(--border-subtle);
+        background: var(--surface-alt);
+      }
+      .btn-item:not(.active):hover,
+      .btn-toggle:not(.active):hover,
+      .crop-btn:not(.active):hover,
+      .tab-btn:not(.active):hover,
+      .tier-btn:not(.active):hover,
+      .pill-select:hover {
+        border-color: var(--accent);
+      }
+      select.field-input,
+      select.pill-select,
+      select {
+        background-color: var(--surface-well);
+        border: 1px solid var(--border-subtle);
+        color: var(--text);
+        border-radius: 6px;
+      }
+      select.field-input:focus,
+      select.pill-select:focus,
+      select:focus {
+        border-color: var(--accent);
+        outline: none;
+      }
+      .prices-table th,
+      .price-matrix-table th,
+      .breakdown-table th {
+        border-bottom: 1px solid var(--border-subtle) !important;
+      }
+      .prices-table td,
+      .price-matrix-table td,
+      .breakdown-table td {
+        border-bottom-color: var(--border-subtle) !important;
+      }
+      .craft-card {
+        border-left: 3px solid var(--accent) !important;
+        border-radius: 8px;
+        background: var(--surface) !important;
+      }
+
       /* Dropdown z-index fix over blurred cards */
       .card:has(.tax-dropdown-menu.open),
       .options-glow-box:has(.tax-dropdown-menu.open),

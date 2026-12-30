@@ -7,7 +7,7 @@
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📋</text></svg>">
   <script src="albion_crafting_rules.js?v=20261230-2"></script>
   <script src="albion_price_store.js?v=20261120-3"></script>
-  <script src="albion_theme.js?v=20261230-11"></script>
+  <script src="albion_theme.js?v=20261230-12"></script>
   <style>
     :root {
       --bg: #000000;
@@ -281,9 +281,30 @@
 
     .kpi-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-      gap: 12px;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 8px;
       margin-bottom: 14px;
+    }
+    .sc-inline-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: nowrap;
+    }
+    .sc-inline-label {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .sc-split-divider {
+      width: 1px;
+      height: 16px;
+      background: var(--border-subtle);
+      flex-shrink: 0;
     }
     .kpi-card {
       background: var(--surface);
@@ -538,40 +559,42 @@
     </div>
 
     <div class="kpi-grid">
-      <div class="kpi-card">
-        <div class="kpi-label">Saved Crafts</div>
-        <div id="kpiTotalCount" class="kpi-val" style="color: var(--accent);">0</div>
-        <div class="kpi-sub">Independent craft snapshots</div>
+      <div id="kpiProfitCard" class="kpi-card" style="border-left-color: var(--success);">
+        <div class="sc-inline-row">
+          <span id="kpiProfitLabel" class="sc-inline-label" style="color: var(--success);">Total Profit</span>
+          <span class="sc-split-divider"></span>
+          <div id="kpiCombinedProfit" class="kpi-val text-pos" style="font-size: 15px; white-space: nowrap;">+0 Silver</div>
+          <span class="sc-split-divider"></span>
+          <div id="kpiCombinedRoi" class="kpi-sub" style="margin: 0; color: var(--success); font-weight: 700; white-space: nowrap;">0% ROI</div>
+        </div>
       </div>
 
-      <div class="kpi-card">
-        <div class="kpi-label">Combined Net Profit</div>
-        <div id="kpiCombinedProfit" class="kpi-val text-pos">+0 Silver</div>
-        <div id="kpiCombinedRoi" class="kpi-sub">0.0% Blended ROI</div>
+      <div class="kpi-card" style="border-left-color: var(--gold);">
+        <div class="sc-inline-row">
+          <span class="sc-inline-label" style="color: var(--gold);">Total Cost</span>
+          <div id="kpiCombinedCost" class="kpi-val" style="color: var(--gold); font-size: 15px; white-space: nowrap;">0 Silver</div>
+        </div>
       </div>
 
-      <div class="kpi-card">
-        <div class="kpi-label">Combined Capital Cost</div>
-        <div id="kpiCombinedCost" class="kpi-val" style="color: var(--gold);">0 Silver</div>
-        <div class="kpi-sub">Total production cost across shown crafts</div>
+      <div class="kpi-card" style="border-left-color: var(--cyan);">
+        <div class="sc-inline-row">
+          <span class="sc-inline-label" style="color: var(--cyan);">Total Focus</span>
+          <div id="kpiCombinedFocus" class="kpi-val" style="color: var(--cyan); font-size: 15px; white-space: nowrap;">0 FP</div>
+        </div>
       </div>
 
-      <div class="kpi-card">
-        <div class="kpi-label">Combined Focus Needed</div>
-        <div id="kpiCombinedFocus" class="kpi-val" style="color: var(--cyan);">0 FP</div>
-        <div class="kpi-sub">Total focus across shown crafts</div>
+      <div class="kpi-card" style="border-left-color: var(--accent);">
+        <div class="sc-inline-row">
+          <span class="sc-inline-label" style="color: var(--accent);">Total Food</span>
+          <div id="kpiCombinedFoodVal" class="kpi-val" style="color: var(--accent); font-size: 15px; white-space: nowrap;">0</div>
+        </div>
       </div>
 
-      <div class="kpi-card">
-        <div class="kpi-label">Total Station Food Needed</div>
-        <div id="kpiCombinedFoodVal" class="kpi-val" style="color: var(--gold);">0 Food</div>
-        <div id="kpiCombinedFoodSub" class="kpi-sub">0 Nut. total</div>
-      </div>
-
-      <div class="kpi-card">
-        <div class="kpi-label">Total Journals Needed</div>
-        <div id="kpiCombinedJournalsVal" class="kpi-val" style="color: var(--gold);">0 Journals</div>
-        <div id="kpiCombinedJournalsSub" class="kpi-sub">0.0 exact across shown crafts</div>
+      <div class="kpi-card" style="border-left-color: var(--purple);">
+        <div class="sc-inline-row">
+          <span class="sc-inline-label" style="color: var(--purple);">Total Journals</span>
+          <div id="kpiCombinedJournalsVal" class="kpi-val" style="color: var(--purple); font-size: 15px; white-space: nowrap;">0</div>
+        </div>
       </div>
     </div>
 
@@ -887,28 +910,35 @@
         });
 
         document.getElementById('savedCountLabel').innerText = `${filtered.length} of ${savedCrafts.length} Saved Crafts`;
-        document.getElementById('kpiTotalCount').innerText = String(filtered.length);
+
+        const isProf = totalProfit >= 0;
+        const profitColor = isProf ? 'var(--success)' : 'var(--danger)';
+        const profCard = document.getElementById('kpiProfitCard');
+        const profLbl = document.getElementById('kpiProfitLabel');
+        if (profCard) profCard.style.borderLeftColor = profitColor;
+        if (profLbl) profLbl.style.color = profitColor;
 
         const profEl = document.getElementById('kpiCombinedProfit');
-        profEl.innerText = `${totalProfit > 0 ? '+' : ''}${Math.round(totalProfit).toLocaleString()} Silver`;
-        profEl.className = 'kpi-val ' + (totalProfit >= 0 ? 'text-pos' : 'text-neg');
+        profEl.innerText = `${totalProfit > 0 ? '+' : ''}${Math.round(totalProfit).toLocaleString('en-US')} Silver`;
+        profEl.className = 'kpi-val ' + (isProf ? 'text-pos' : 'text-neg');
 
         const blendedRoi = totalCost > 0 ? (totalProfit / totalCost) * 100 : 0;
-        document.getElementById('kpiCombinedRoi').innerText = `${blendedRoi.toFixed(1)}% Blended ROI`;
-        document.getElementById('kpiCombinedCost').innerText = `${Math.round(totalCost).toLocaleString()} Silver`;
-        document.getElementById('kpiCombinedFocus').innerText = `${Math.round(totalFocus).toLocaleString()} FP`;
+        const roiEl = document.getElementById('kpiCombinedRoi');
+        roiEl.innerText = `${Math.round(blendedRoi)}% ROI`;
+        roiEl.style.color = profitColor;
 
-        document.getElementById('kpiCombinedFoodVal').innerText = `${totalFoodCount.toLocaleString()} Food`;
-        const foodParts = Array.from(foodByName.entries()).map(([name, cnt]) => `${cnt.toLocaleString()} ${name}`);
-        document.getElementById('kpiCombinedFoodSub').innerText = foodParts.length > 0
-          ? `${foodParts.join(' · ')} (${Math.round(totalNutrition).toLocaleString()} Nut.)`
-          : '0 Nut. total';
+        document.getElementById('kpiCombinedCost').innerText = `${Math.round(totalCost).toLocaleString('en-US')} Silver`;
+        document.getElementById('kpiCombinedFocus').innerText = `${Math.round(totalFocus).toLocaleString('en-US')} FP`;
 
-        document.getElementById('kpiCombinedJournalsVal').innerText = `${totalJournalsWhole.toLocaleString()} Journals`;
-        const jParts = Array.from(journalsByType.entries()).map(([name, cnt]) => `${cnt.toLocaleString()} ${name}`);
-        document.getElementById('kpiCombinedJournalsSub').innerText = jParts.length > 0
-          ? `${jParts.join(' · ')} (${totalJournalsExact.toFixed(1)} exact)`
-          : '0.0 exact across shown crafts';
+        const foodValEl = document.getElementById('kpiCombinedFoodVal');
+        foodValEl.innerText = `${totalFoodCount.toLocaleString('en-US')}`;
+        const foodParts = Array.from(foodByName.entries()).map(([name, cnt]) => `${cnt.toLocaleString('en-US')} ${name}`);
+        foodValEl.title = foodParts.length > 0 ? `${foodParts.join(' · ')} (${Math.round(totalNutrition).toLocaleString('en-US')} Nut.)` : '';
+
+        const journalsValEl = document.getElementById('kpiCombinedJournalsVal');
+        journalsValEl.innerText = `${totalJournalsWhole.toLocaleString('en-US')}`;
+        const jParts = Array.from(journalsByType.entries()).map(([name, cnt]) => `${cnt.toLocaleString('en-US')} ${name}`);
+        journalsValEl.title = jParts.length > 0 ? jParts.join(' · ') : '';
       }
 
       function getFilteredSortedCrafts() {
