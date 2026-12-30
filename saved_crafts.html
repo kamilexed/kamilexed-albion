@@ -343,34 +343,39 @@
       gap: 6px;
     }
     .sc-item-kpi-block {
-      margin-top: 10px;
-      border: 1px solid var(--border-subtle);
-      border-radius: 10px;
-      overflow: hidden;
-      background: var(--surface);
-    }
-    .sc-item-recipe-bar {
       display: flex;
       align-items: center;
-      justify-content: center;
       flex-wrap: wrap;
       gap: 8px;
-      padding: 8px 12px;
+      flex: 1;
+      min-width: 0;
+    }
+    .sc-item-recipe-bar {
+      display: inline-flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 5px 8px;
+      border-radius: 8px;
       background: var(--surface-alt);
+      border: 1px solid var(--border-subtle);
     }
     .sc-item-recipe-arrow {
       color: var(--success);
       font-size: 13px;
       font-weight: 900;
-      padding: 0 4px;
+      padding: 0 2px;
     }
     .sc-item-kpi-row {
-      display: flex;
+      display: inline-flex;
       align-items: center;
-      justify-content: space-between;
       gap: 8px;
-      padding: 7px 12px;
+      padding: 6px 10px;
+      border-radius: 6px;
+      background: var(--surface-alt);
       border-top: 1px solid var(--border-subtle);
+      border-right: 1px solid var(--border-subtle);
+      border-bottom: 1px solid var(--border-subtle);
       border-left: 3px solid var(--accent);
       font-family: monospace;
     }
@@ -651,8 +656,8 @@
         </div>
       </div>
 
-      <div class="kpi-card" style="border-left-color: var(--text-muted); grid-column: 1 / -1;">
-        <div class="sc-inline-row" style="flex-wrap: wrap; gap: 10px;">
+      <div class="kpi-card" style="border-left-color: var(--text-muted);">
+        <div class="sc-inline-row" style="flex-wrap: wrap; gap: 8px;">
           <span class="sc-inline-label" style="color: var(--text-muted);">Total Materials</span>
           <div id="kpiTotalMaterialsList" class="sc-materials-wrap"></div>
         </div>
@@ -918,34 +923,16 @@
             </div>
             <div class="sc-item-kpi-row" style="border-left-color: ${profitColor};">
               <span class="sc-inline-label" style="color: ${profitColor};">Profit</span>
-              <div style="display:flex;align-items:center;gap:10px;color:${profitColor};font-weight:800;font-size:14px;">
-                <span>${sim.netProfit > 0 ? '+' : ''}${Math.round(sim.netProfit).toLocaleString('en-US')} Silver</span>
-                <span class="sc-split-divider"></span>
-                <span style="font-size:12px;">${Math.round(sim.profitMargin)}% ROI | ${Math.round(sim.profitPerCraft).toLocaleString('en-US')} / craft</span>
-              </div>
+              <span class="sc-split-divider"></span>
+              <span style="color:${profitColor};font-weight:800;font-size:13px;white-space:nowrap;">${sim.netProfit > 0 ? '+' : ''}${Math.round(sim.netProfit).toLocaleString('en-US')} s</span>
+              <span class="sc-split-divider"></span>
+              <span style="color:${profitColor};font-weight:700;font-size:11px;white-space:nowrap;">${Math.round(sim.profitMargin)}% ROI | ${Math.round(sim.profitPerCraft).toLocaleString('en-US')} / craft</span>
             </div>
             <div class="sc-item-kpi-row" style="border-left-color: ${focusColor};">
               <span class="sc-inline-label" style="color: ${focusColor};">Focus</span>
-              <div style="display:flex;align-items:center;gap:10px;color:${focusColor};font-weight:800;font-size:14px;">
-                <span>${hasFocusVal ? `${Math.round(sim.silverPerFocus).toLocaleString('en-US')} S/FP` : 'Off'}</span>
-                ${hasFocusVal ? `<span class="sc-split-divider"></span><span style="font-size:12px;">Focus: ${Math.round(sim.totalFocusCost).toLocaleString('en-US')} (${Math.round(sim.focusPerCraft).toLocaleString('en-US')}/craft)</span>` : ''}
-              </div>
-            </div>
-            <div class="sc-item-kpi-row" style="border-left-color: var(--purple);">
-              <span class="sc-inline-label" style="color: var(--purple);">Break-Even</span>
-              <span style="color: var(--purple); font-weight: 800; font-size: 14px;">${Math.ceil(sim.breakEvenPrice).toLocaleString('en-US')} Silver</span>
-            </div>
-            <div class="sc-item-kpi-row" style="border-left-color: var(--accent);">
-              <span class="sc-inline-label" style="color: var(--accent);">Crafted Cost / Item</span>
-              <span style="color: var(--accent); font-weight: 800; font-size: 14px;">${Math.round(sim.unitCraftCost).toLocaleString('en-US')} Silver</span>
-            </div>
-            <div class="sc-item-kpi-row" style="border-left-color: #93c5fd;">
-              <span class="sc-inline-label" style="color: #93c5fd;">Fame Gained</span>
-              <div style="display:flex;align-items:center;gap:10px;color:#93c5fd;font-weight:800;font-size:14px;">
-                <span>${totalGainedFame.toLocaleString('en-US')} Fame</span>
-                <span class="sc-split-divider"></span>
-                <span style="font-size:12px;">${gainedFamePerCraft.toLocaleString('en-US')} / craft</span>
-              </div>
+              <span class="sc-split-divider"></span>
+              <span style="color:${focusColor};font-weight:800;font-size:13px;white-space:nowrap;">${hasFocusVal ? `${Math.round(sim.silverPerFocus).toLocaleString('en-US')} S/FP` : 'Off'}</span>
+              ${hasFocusVal ? `<span class="sc-split-divider"></span><span style="color:${focusColor};font-weight:700;font-size:11px;white-space:nowrap;">${Math.round(sim.totalFocusCost).toLocaleString('en-US')} FP (${Math.round(sim.focusPerCraft).toLocaleString('en-US')}/craft)</span>` : ''}
             </div>
           `;
         }
@@ -1019,6 +1006,12 @@
             totalNutrition += sfm.totalNutritionNeeded;
             const shortName = sfm.food.name.replace(/^T\d+\s+/, '');
             foodByName.set(shortName, (foodByName.get(shortName) || 0) + sfm.foodNeeded);
+            if (craft.feedStation && sfm.foodNeeded > 0) {
+              addMat(sfm.food.itemId, sfm.foodNeeded, sfm.food.name, 'var(--gold)');
+            }
+          }
+          if (entry.activeSalad && entry.activeSalad.itemId && sim.saladsConsumed > 0) {
+            addMat(entry.activeSalad.itemId, sim.saladsConsumed, entry.activeSalad.name.split(' (')[0], 'var(--success)');
           }
           if (craft.useJournals && sim.journalsFilled > 0) {
             const jWhole = Math.ceil(sim.journalsFilled);
@@ -1026,6 +1019,7 @@
             const jIds = C.getJournalItemIds(item.category, craft.tier);
             const jLabel = jIds.journalName.replace(/\s+Journal$/, '');
             journalsByType.set(jLabel, (journalsByType.get(jLabel) || 0) + jWhole);
+            addMat(jIds.emptyId, jWhole, jIds.journalName, 'var(--gold)');
           }
         });
 
@@ -1423,21 +1417,17 @@
 
           const header = document.createElement('div');
           header.className = 'craft-summary-bar';
-          header.style.flexDirection = 'column';
-          header.style.alignItems = 'stretch';
           header.innerHTML = `
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
-              <div class="craft-identity">
-                <img class="craft-icon" src="" alt="Item">
-                <input type="text" class="craft-name-input" value="${String(craft.name || '').replace(/"/g, '&quot;')}" title="Click to rename saved craft">
-              </div>
-              <div class="controls-cluster">
-                <button type="button" class="btn-action btn-secondary btn-toggle-edit">${isExpanded ? '▲ Hide Editor' : '✎ Edit'}</button>
-                <button type="button" class="btn-action btn-secondary btn-dup-craft" title="Duplicate this saved craft">⧉</button>
-                <button type="button" class="btn-action btn-danger btn-del-craft" title="Delete saved craft">✕</button>
-              </div>
+            <div class="craft-identity">
+              <img class="craft-icon" src="" alt="Item">
+              <input type="text" class="craft-name-input" value="${String(craft.name || '').replace(/"/g, '&quot;')}" title="Click to rename saved craft">
             </div>
             <div class="sc-item-kpi-block"></div>
+            <div class="controls-cluster">
+              <button type="button" class="btn-action btn-secondary btn-toggle-edit">${isExpanded ? '▲ Hide Editor' : '✎ Edit'}</button>
+              <button type="button" class="btn-action btn-secondary btn-dup-craft" title="Duplicate this saved craft">⧉</button>
+              <button type="button" class="btn-action btn-danger btn-del-craft" title="Delete saved craft">✕</button>
+            </div>
           `;
 
           const nameInput = header.querySelector('.craft-name-input');
