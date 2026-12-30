@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Albion Online — Crafting Calculator</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚔️</text></svg>">
-  <script src="albion_crafting_rules.js?v=20261229-1"></script>
+  <script src="albion_crafting_rules.js?v=20261230-2"></script>
   <script src="albion_api.js?v=20261119-2"></script>
   <script src="albion_price_store.js?v=20261120-3"></script>
-  <script src="albion_theme.js?v=20261228-1"></script>
+  <script src="albion_theme.js?v=20261230-11"></script>
   <style>
     :root {
       --bg: #000000;
@@ -67,10 +67,6 @@
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
       line-height: 1.45;
       min-height: 100vh;
-    }
-
-    body.simple-mode .advanced-only {
-      display: none !important;
     }
 
     /* Full-Height Fixed Left Side Menu */
@@ -369,7 +365,65 @@
     }
 
     @media (min-width: 860px) {
-      .grid-2 { grid-template-columns: 1fr 1fr; }
+      .grid-2 {
+        grid-template-columns: 1fr 1fr;
+        align-items: start;
+      }
+    }
+
+    .right-config-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-width: 0;
+    }
+
+    .matrix-group-block {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .matrix-group-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 4px;
+    }
+    .matrix-tile {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      padding: 4px;
+      border-radius: 6px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border-subtle);
+      min-width: 0;
+      box-sizing: border-box;
+    }
+    .matrix-tile .matrix-icon {
+      width: 20px;
+      height: 20px;
+      flex-shrink: 0;
+    }
+    .matrix-tile .matrix-tier-cell {
+      font-size: 11px;
+    }
+    .matrix-tile .num-stepper-btn {
+      display: none !important;
+    }
+    .matrix-tile .num-stepper.is-compact > .num-stepper-display,
+    .matrix-tile .num-stepper.is-compact > input[type="number"] {
+      font-size: 10px !important;
+      padding: 3px 2px !important;
+    }
+    .matrix-tile.is-selected {
+      background: var(--accent-active-bg);
+      border-color: var(--border);
+    }
+    .matrix-tile-top {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
     }
 
     /* Selector Button Groups */
@@ -488,17 +542,18 @@
     .ench-color-3 { color: var(--ench-color-3) !important; }
     .ench-color-4 { color: var(--ench-color-4) !important; }
 
-    /* Callout Bar */
+    /* Callout Bar (Albion-Style Workbench Divider) */
     .recipe-callout {
-      background: var(--surface-well);
-      border: 1px solid var(--border-subtle);
-      border-radius: 8px;
-      padding: 10px 12px;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 10px;
       font-size: 12px;
       display: flex;
       justify-content: center;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
+      flex-wrap: wrap;
     }
 
     .recipe-items {
@@ -509,6 +564,45 @@
       flex-wrap: wrap;
     }
 
+    .recipe-group {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+
+    .recipe-divider {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 18px;
+      height: 36px;
+      position: relative;
+      color: var(--success);
+      font-size: 15px;
+      font-weight: 900;
+      text-shadow: 0 0 8px rgba(34, 197, 94, 0.55);
+      flex-shrink: 0;
+    }
+    .recipe-divider::before {
+      content: '';
+      position: absolute;
+      left: 50%;
+      top: 0;
+      bottom: 0;
+      width: 1.5px;
+      background: linear-gradient(180deg, transparent, var(--success), transparent);
+      transform: translateX(-50%);
+      opacity: 0.65;
+    }
+    .recipe-divider span {
+      position: relative;
+      background: var(--surface);
+      padding: 1px 0;
+      line-height: 1;
+    }
+
     .recipe-stack {
       position: relative;
       display: inline-flex;
@@ -517,8 +611,14 @@
     }
 
     .recipe-stack .item-icon {
-      width: 46px;
-      height: 46px;
+      width: 44px;
+      height: 44px;
+    }
+
+    .recipe-stack.is-leftover .item-icon {
+      border-style: dashed;
+      border-color: var(--success);
+      opacity: 0.92;
     }
 
     .recipe-qty-badge {
@@ -556,28 +656,28 @@
     }
 
     /* Inputs */
-    .field-row { display: grid; grid-template-columns: 1fr; gap: 10px; margin-bottom: 12px; }
+    .field-row { display: grid; grid-template-columns: 1fr; gap: 8px; margin-bottom: 10px; }
     @media (min-width: 600px) {
       .field-row-2 { grid-template-columns: 1fr 1fr; }
-      .field-row-auto { grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); }
+      .field-row-auto { grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); }
     }
 
     .field-box {
       background: var(--surface-alt);
       border: 1px solid var(--border-subtle);
       border-radius: 8px;
-      padding: 10px 12px;
+      padding: 6px 8px;
     }
 
     .field-label {
-      font-size: 11px;
+      font-size: 10px;
       font-weight: 600;
       color: var(--text-muted);
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 6px;
-      margin-bottom: 6px;
+      gap: 4px;
+      margin-bottom: 4px;
     }
 
     .field-input {
@@ -585,10 +685,10 @@
       background: var(--surface-well);
       border: 1px solid var(--border-subtle);
       color: var(--text);
-      padding: 7px 10px;
+      padding: 5px 7px;
       border-radius: 6px;
       font-family: monospace;
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 700;
       outline: none;
     }
@@ -650,6 +750,32 @@
       align-items: center;
       justify-content: center;
       text-align: center;
+    }
+
+    .kpi-split-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      width: 100%;
+      flex-wrap: wrap;
+    }
+    .kpi-split-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      flex: 1;
+      min-width: 110px;
+    }
+    .kpi-split-divider {
+      width: 1px;
+      height: 28px;
+      background: var(--border-subtle);
+      flex-shrink: 0;
+    }
+    .price-age, #fetchAllPricesBtn {
+      display: none !important;
     }
 
     .kpi-label {
@@ -807,12 +933,104 @@
       display: flex;
       flex-direction: column;
       gap: 10px;
-      height: fit-content;
-      max-height: calc(100vh - 126px);
+      max-height: calc(100vh - 84px);
       overflow-y: auto;
-      padding-right: 2px;
+      overflow-x: hidden;
+      padding-right: 4px;
+      padding-bottom: 12px;
       position: sticky;
-      top: 118px;
+      top: 76px;
+    }
+    .side-price-column > * {
+      flex-shrink: 0;
+    }
+
+    .tax-dropdown-wrap {
+      position: relative;
+      display: inline-flex;
+    }
+    .tax-dropdown-menu {
+      display: none;
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 0;
+      min-width: 220px;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 8px;
+      flex-direction: column;
+      gap: 6px;
+      z-index: 500;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.75);
+    }
+    .tax-dropdown-menu.open {
+      display: flex;
+    }
+    .tax-dropdown-menu .btn-toggle {
+      width: 100%;
+      justify-content: space-between;
+    }
+    .styled-dd-wrap {
+      position: relative;
+      display: inline-flex;
+      flex: 1;
+      min-width: 0;
+    }
+    .styled-dd-wrap.auto-width {
+      flex: 0 0 auto;
+    }
+    .styled-dd-btn {
+      width: 100%;
+      justify-content: space-between;
+      gap: 8px;
+      text-align: left;
+      overflow: hidden;
+    }
+    .styled-dd-btn .dd-label {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .styled-dd-btn .dd-caret {
+      opacity: 0.8;
+      font-size: 10px;
+      flex-shrink: 0;
+    }
+    .styled-dd-menu {
+      min-width: 100%;
+      width: max-content;
+      max-width: min(520px, 92vw);
+      max-height: 310px;
+      overflow-y: auto;
+      overflow-x: hidden;
+    }
+    .styled-dd-menu .btn-toggle {
+      white-space: nowrap;
+    }
+    .options-glow-box {
+      background: var(--surface-alt);
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+    }
+    .options-inline-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px 10px;
+    }
+    .options-inline-label {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--gold);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+      min-width: 96px;
+      text-align: left;
+      flex-shrink: 0;
     }
 
     .side-price-panel {
@@ -821,6 +1039,41 @@
       border-radius: 12px;
       padding: 14px;
       height: fit-content;
+      overflow-x: hidden;
+    }
+
+    .collapsible-price-box {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .collapsible-price-box > summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      user-select: none;
+    }
+    .collapsible-price-box > summary::-webkit-details-marker { display: none; }
+    .collapsible-price-box > summary::after {
+      content: '▸';
+      font-size: 11px;
+      opacity: 0.8;
+      transition: transform 0.15s ease;
+    }
+    .collapsible-price-box[open] > summary::after {
+      transform: rotate(90deg);
+    }
+    .collapsible-price-body {
+      padding: 0 10px 10px;
+      overflow-x: hidden;
     }
 
     .save-craft-box {
@@ -832,6 +1085,7 @@
 
     .price-matrix-table {
       width: 100%;
+      table-layout: fixed;
       border-collapse: collapse;
       font-size: 12px;
       font-family: monospace;
@@ -840,16 +1094,16 @@
     .price-matrix-table tr { border-bottom: 1px solid var(--border-subtle); }
     .price-matrix-table th {
       text-align: left;
-      padding: 6px 4px;
+      padding: 6px 3px;
       color: var(--text-muted);
       font-size: 10px;
       text-transform: uppercase;
       border-bottom: 1.5px solid var(--border);
     }
-    .price-matrix-table td { padding: 7px 3px; vertical-align: middle; }
+    .price-matrix-table td { padding: 6px 2px; vertical-align: middle; overflow: hidden; }
 
     .matrix-tier-cell {
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 800;
       cursor: pointer;
       white-space: nowrap;
@@ -860,21 +1114,26 @@
     .matrix-cell {
       display: flex;
       align-items: center;
-      gap: 5px;
+      gap: 4px;
+      min-width: 0;
     }
 
     .matrix-input-col {
       display: flex;
       flex-direction: column;
       gap: 3px;
+      flex: 1;
+      min-width: 0;
     }
 
     .price-matrix-input {
-      width: 74px;
+      width: 100%;
+      min-width: 0;
+      box-sizing: border-box;
       background: var(--surface-well);
       border: 1px solid var(--border-subtle);
       color: var(--text);
-      padding: 4px 5px;
+      padding: 4px 4px;
       border-radius: 5px;
       font-size: 11px;
       font-family: monospace;
@@ -1002,65 +1261,57 @@
   <!-- Main Workspace Container stretched from Side Menu to Right Edge -->
   <div class="main-shell">
 
-    <!-- Sticky Top Island (Always 2 Button Rows Tall) -->
+    <!-- Sticky Top Island (Single Compact Row) -->
     <div class="sticky-top-wrapper">
-      <header class="top-island">
-        <div class="top-island-row">
-          <div class="controls-cluster">
-            <button id="premiumToggle" class="btn-toggle active" type="button" title="Toggles Premium status (4% vs 8% market tax)">
-              Premium: <span style="color: var(--gold);">ON (4%)</span>
+      <header class="top-island" style="padding: 8px 12px; gap: 0;">
+        <div class="top-island-row" style="flex-wrap: wrap;">
+          <div class="controls-cluster" style="flex-wrap: wrap;">
+            <div class="tax-dropdown-wrap">
+              <button id="taxDropdownBtn" class="btn-toggle" type="button" title="Configure Premium, Buy Order, Sell Order &amp; Direct Trade taxes">
+                Taxes &amp; Fees ▾
+              </button>
+              <div id="taxDropdownMenu" class="tax-dropdown-menu">
+                <button id="premiumToggle" class="btn-toggle active" type="button" title="Toggles Premium status (4% vs 8% market tax)">
+                  Premium: <span style="color: var(--success);">ON (4%)</span>
+                </button>
+                <button id="buyOrderToggle" class="btn-toggle active" type="button" title="Buy Order (2.5% setup fee) vs Instant Buy (0% fee)">
+                  Buy: <span style="color: var(--accent);">Order (2.5%)</span>
+                </button>
+                <button id="orderTypeToggle" class="btn-toggle active" type="button" title="Sell Order (tax + 2.5% setup fee) vs Instant Sell (tax only)">
+                  Sell: <span style="color: var(--accent);">Order (6.5%)</span>
+                </button>
+                <button id="directTradeToggle" class="btn-toggle" type="button" title="Direct player-to-player trade (0% market sales tax &amp; setup fee)">
+                  Trade: <span style="color: var(--text-muted);">OFF</span>
+                </button>
+              </div>
+            </div>
+
+            <button id="focusToggle" class="btn-toggle active" type="button" title="Use Crafting Focus (+59% LPB)">
+              Focus: <span style="color: var(--success);">ON</span>
             </button>
 
-            <button id="buyOrderToggle" class="btn-toggle active advanced-only" type="button" title="Buy Order (2.5% setup fee) vs Instant Buy (0% fee)">
-              Buy: <span style="color: var(--accent);">Order (2.5%)</span>
+            <select id="cityTopSelect" class="pill-select" title="Crafting Location" style="border-color: var(--border); color: var(--gold);"></select>
+
+            <button id="journalToggle" class="btn-toggle active" type="button" title="Fill Crafting Journals while crafting (Journals are never affected by RRR)">
+              Journals: <span style="color: var(--success);">ON</span>
             </button>
 
-            <button id="orderTypeToggle" class="btn-toggle active advanced-only" type="button" title="Sell Order (tax + 2.5% setup fee) vs Instant Sell (tax only)">
-              Sell: <span style="color: var(--accent);">Order (6.5%)</span>
+            <button id="foodTopToggle" class="btn-toggle" type="button" title="Toggle eating crafting food (salads) before crafting">
+              Crafting Food: <span style="color: var(--text-muted);">OFF</span>
             </button>
 
-            <button id="directTradeToggle" class="btn-toggle advanced-only" type="button" title="Direct player-to-player trade (0% market sales tax &amp; setup fee)">
-              Trade: <span style="color: var(--text-muted);">OFF</span>
+            <button id="feedStationToggle" class="btn-toggle" type="button" title="Feed the crafting station with food (counts required food &amp; adds food cost while keeping Station Fee editable)">
+              Feed Station: <span style="color: var(--text-muted);">OFF</span>
+            </button>
+
+            <button id="qualityPricingToggle" class="btn-toggle" type="button" title="ON: Weight Q1-Q5 market prices by Quality Roll probability · OFF: Use a single sell price">
+              Quality Pricing: <span style="color: var(--text-muted);">OFF</span>
             </button>
           </div>
 
           <div class="controls-cluster">
-            <button id="simpleModeToggle" class="btn-toggle active" type="button" title="Simple Mode hides advanced options to keep the screen clean for newer users">
-              Simple Mode: <span style="color: var(--success);">ON</span>
-            </button>
-
             <button id="openSpecsBtn" class="pill-select" type="button" style="border-color: var(--border); color: var(--t4-color);">
               Specs (<span id="specSummaryBadge">100/100</span>)
-            </button>
-
-            <button id="togglePriceMatrixBtn" class="btn-toggle active" type="button">
-              Item Prices
-            </button>
-          </div>
-        </div>
-
-        <div class="top-island-row">
-          <div class="controls-cluster">
-            <button id="focusToggle" class="btn-toggle active" type="button" title="Use Crafting Focus (+59% LPB)">
-              ⚡ Focus: <span style="color: var(--cyan);">ON</span>
-            </button>
-
-            <button id="compoundToggle" class="btn-toggle active advanced-only" type="button" title="Re-craft returned refined materials iteratively (Artifacts &amp; Journals are never affected by RRR)">
-              Compounding: <span style="color: var(--success);">ON</span>
-            </button>
-
-            <button id="journalToggle" class="btn-toggle active advanced-only" type="button" title="Fill Crafting Journals while crafting (Journals are never affected by RRR)">
-              Journals: <span style="color: var(--gold);">ON</span>
-            </button>
-
-            <select id="foodTopSelect" class="pill-select advanced-only" style="color: var(--success);" title="Select food eaten before crafting (boosts Crafting Quality &amp; Speed)"></select>
-
-            <button id="qualityPricingToggle" class="btn-toggle advanced-only" type="button" title="ON: Weight Q1-Q5 market prices by Quality Roll probability (EV) · OFF: Use a single sell price">
-              Quality Pricing: <span style="color: var(--text-muted);">OFF (Single)</span>
-            </button>
-
-            <button id="feedStationToggle" class="btn-toggle advanced-only" type="button" title="Feed the crafting station with food (counts required food &amp; adds food cost while keeping Station Fee editable)">
-              Feed Station: <span style="color: var(--text-muted);">OFF</span>
             </button>
           </div>
         </div>
@@ -1079,7 +1330,7 @@
           <!-- Card 1: Item & Recipe Selection -->
           <section class="card">
             <div class="card-header">
-              <h2 class="card-title">1. Item &amp; Recipe</h2>
+              <h2 class="card-title">1. Item</h2>
             </div>
 
             <div class="section-label">Crafting Station</div>
@@ -1098,39 +1349,12 @@
               <div class="section-label">Enchantment Level</div>
               <div class="btn-group" id="enchantGroup"></div>
             </div>
-
-            <div class="recipe-callout">
-              <div class="recipe-items">
-                <span class="recipe-stack" id="primaryMatStack">
-                  <img id="primaryMatIcon" class="item-icon" src="" alt="Primary Material">
-                  <span id="primaryMatQtyBadge" class="recipe-qty-badge">16x</span>
-                </span>
-                <span id="secondaryPlus" style="font-weight: 800; font-size: 15px; color: var(--accent);">+</span>
-                <span class="recipe-stack" id="secondaryMatStack">
-                  <img id="secondaryMatIcon" class="item-icon" src="" alt="Secondary Material">
-                  <span id="secondaryMatQtyBadge" class="recipe-qty-badge">8x</span>
-                </span>
-                <span id="artifactPlus" style="font-weight: 800; font-size: 15px; color: var(--purple); display: none;">+</span>
-                <span class="recipe-stack" id="artifactStack" style="display: none;">
-                  <img id="artifactRecipeIcon" class="item-icon" src="" alt="Artifact" style="border-color: var(--purple);">
-                  <span class="recipe-qty-badge">1x</span>
-                </span>
-                <span id="rarePartPlus" style="font-weight: 800; font-size: 15px; color: var(--cyan); display: none;">+</span>
-                <span class="recipe-stack" id="rarePartStack" style="display: none;">
-                  <img id="rarePartRecipeIcon" class="item-icon" src="" alt="Animal Remains" style="border-color: var(--cyan);">
-                  <span id="rarePartQtyBadge" class="recipe-qty-badge">2x</span>
-                </span>
-                <span style="font-weight: 800; font-size: 16px; color: var(--success); margin: 0 4px;">➔</span>
-                <span class="recipe-stack">
-                  <img id="craftedIcon" class="item-icon" src="" alt="Crafted Item">
-                  <span class="recipe-qty-badge">1x</span>
-                </span>
-              </div>
-            </div>
           </section>
 
-          <!-- Card 2: Options -->
-          <section class="card options-card">
+          <!-- Right Column: 2. Options + 3. Amount & Sell Prices stacked -->
+          <div class="right-config-stack">
+            <!-- Card 2: Options -->
+            <section class="card options-card">
             <div class="card-header">
               <h2 class="card-title">2. Options</h2>
               <div style="display: flex; align-items: center; gap: 6px;">
@@ -1141,271 +1365,174 @@
               </div>
             </div>
 
-            <div class="section-label">Crafting Location (+15% Bonus City Highlighted)</div>
-            <div class="btn-group" id="cityGroup"></div>
-
-            <!-- Hideout Configuration Box (Hidden unless Hideout selected) -->
-            <div id="hideoutConfigContainer" style="display: none; margin-bottom: 12px; padding: 10px 12px; background: var(--surface-alt); border: 1px solid var(--border); border-radius: 8px;">
-              <div class="section-label" style="color: var(--accent); margin-bottom: 8px;">Outlands Hideout Configuration</div>
-              <div class="field-row field-row-2" style="margin-bottom: 8px;">
-                <div class="field-box" style="background: var(--surface-well);">
-                  <div class="field-label"><span>Zone Quality (Q1–Q6)</span></div>
-                  <select id="hideoutZoneQualitySelect" class="field-input">
-                    <option value="1">Quality 1 (+1% LPB)</option>
-                    <option value="2">Quality 2 (+6% LPB)</option>
-                    <option value="3">Quality 3 (+11% LPB)</option>
-                    <option value="4">Quality 4 (+16% LPB)</option>
-                    <option value="5">Quality 5 (+21% LPB)</option>
-                    <option value="6" selected>Quality 6 (+26% LPB)</option>
-                  </select>
-                </div>
-
-                <div class="field-box" style="background: var(--surface-well);">
-                  <div class="field-label"><span>Hideout Power Level (1–9)</span></div>
-                  <select id="hideoutPowerLevelSelect" class="field-input">
-                    <option value="1">Level 1 (0% Gen / 0% Spec)</option>
-                    <option value="2">Level 2 (+6% Gen / +3.75% Spec)</option>
-                    <option value="3">Level 3 (+11% Gen / +7.5% Spec)</option>
-                    <option value="4">Level 4 (+15% Gen / +11.25% Spec)</option>
-                    <option value="5">Level 5 (+18% Gen / +15% Spec)</option>
-                    <option value="6">Level 6 (+20% Gen / +18.75% Spec)</option>
-                    <option value="7">Level 7 (+22% Gen / +22.5% Spec)</option>
-                    <option value="8">Level 8 (+24% Gen / +26.25% Spec)</option>
-                    <option value="9" selected>Level 9 (+26% Gen / +30% Spec)</option>
+            <!-- Daily Bonus & Station Tax -->
+            <div class="field-row" style="grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); margin-bottom: 12px;">
+              <div id="dailyBonusBox" class="field-box advanced-only" style="display: flex; align-items: center; border-left: 3px solid var(--text-muted); min-width: 0;">
+                <div class="options-inline-row" style="width: 100%; flex-wrap: nowrap;">
+                  <span id="dailyBonusLabel" class="options-inline-label" style="color: var(--text-muted); min-width: auto;">Daily Bonus</span>
+                  <select id="dailyBonusSelect" class="field-input">
+                    <option value="0">None (0%)</option>
+                    <option value="10">+10% Crafting Event</option>
+                    <option value="20">+20% Crafting Event</option>
                   </select>
                 </div>
               </div>
-              <div class="options-center-row" style="justify-content: space-between; font-size: 11px;">
-                <button id="hideoutBiomeToggle" type="button" class="btn-toggle active" title="Whether the Hideout's zone biome matches this equipment tree's specialty">
-                  Biome Specialty Match: <span style="color: var(--success);">ON (+30%)</span>
-                </button>
-                <span id="hideoutLpbSummary" style="font-family: monospace; color: var(--gold);">Zone +26% · Power +26% · Spec +30%</span>
+
+              <div class="field-box" id="stationTaxBox" style="display: flex; align-items: center; border-left: 3px solid var(--success); min-width: 0;">
+                <div class="options-inline-row" style="width: 100%; flex-wrap: nowrap;">
+                  <span id="stationFeeLabel" class="options-inline-label" style="color: var(--success); min-width: auto;">Station Fee</span>
+                  <input type="number" id="stationTaxInput" min="0" value="400" class="field-input" style="flex: 1; min-width: 0;" title="Station Fee per 100 Nutrition">
+                </div>
+              </div>
+            </div>
+
+            <!-- Hideout Configuration Box (Hidden unless Hideout selected) -->
+            <div id="hideoutConfigContainer" class="options-glow-box" style="display: none; border-color: var(--accent);">
+              <div class="options-inline-row">
+                <span class="options-inline-label" style="color: var(--accent);">Hideout Config</span>
+                <div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center; flex: 1 1 220px; min-width: 0;">
+                  <div style="flex: 1 1 92px; min-width: 88px; display: flex;">
+                    <select id="hideoutZoneQualitySelect" class="field-input" title="Zone Quality">
+                      <option value="1">Quality 1</option>
+                      <option value="2">Quality 2</option>
+                      <option value="3">Quality 3</option>
+                      <option value="4">Quality 4</option>
+                      <option value="5">Quality 5</option>
+                      <option value="6" selected>Quality 6</option>
+                    </select>
+                  </div>
+
+                  <div style="flex: 1 1 88px; min-width: 84px; display: flex;">
+                    <select id="hideoutPowerLevelSelect" class="field-input" title="Hideout Power Level">
+                      <option value="1">Level 1</option>
+                      <option value="2">Level 2</option>
+                      <option value="3">Level 3</option>
+                      <option value="4">Level 4</option>
+                      <option value="5">Level 5</option>
+                      <option value="6">Level 6</option>
+                      <option value="7">Level 7</option>
+                      <option value="8">Level 8</option>
+                      <option value="9" selected>Level 9</option>
+                    </select>
+                  </div>
+
+                  <button id="hideoutBiomeToggle" type="button" class="btn-toggle active" style="white-space: nowrap; flex: 0 0 auto;" title="Whether the Hideout's zone biome matches this equipment tree's specialty">
+                    Crafting Bonus: <span style="color: var(--success);">ON</span>
+                  </button>
+                </div>
               </div>
             </div>
 
             <!-- Custom RRR Box (Hidden unless Custom selected) -->
-            <div id="customRRRContainer" style="display: none; margin-bottom: 12px; padding: 8px 10px; background: var(--surface-alt); border: 1px solid var(--border); border-radius: 8px;">
-              <div class="options-center-row">
-                <label style="font-size: 12px; font-weight: 600;">Custom Return Rate (%):</label>
-                <input type="number" id="customRRRInput" step="0.1" min="0" max="95" value="24.8" class="inline-input" style="width: 85px;">
+            <div id="customRRRContainer" class="options-glow-box" style="display: none; border-color: var(--cyan);">
+              <div class="options-inline-row" style="justify-content: space-between;">
+                <label class="options-inline-label" style="color: var(--cyan);">Custom Return Rate (%)</label>
+                <input type="number" id="customRRRInput" step="0.1" min="0" max="95" value="24.8" class="inline-input" style="width: 110px;">
               </div>
             </div>
 
-            <!-- Daily Bonus & Station Tax -->
-            <div class="field-row field-row-2" style="margin-bottom: 12px;">
-              <div class="field-box advanced-only">
-                <div class="field-label"><span>Daily Production Event</span></div>
-                <select id="dailyBonusSelect" class="field-input">
-                  <option value="0">None (0%)</option>
-                  <option value="10">+10% Crafting Event</option>
-                  <option value="20">+20% Crafting Event</option>
-                </select>
-              </div>
-
-              <div class="field-box" id="stationTaxBox">
-                <div class="field-label">
-                  <span>Station Fee / 100 Nut.</span>
-                  <span id="feePerCraftBadge" style="font-size: 10px; color: var(--accent);">0 s/craft</span>
-                </div>
-                <input type="number" id="stationTaxInput" min="0" value="400" class="field-input">
-              </div>
-            </div>
-
-            <!-- Feed Station with Food Panel (Visible when Feed Station is ON in Top Header) -->
-            <div class="field-box advanced-only" id="feedStationControls" style="display: none; margin-bottom: 12px; border-color: var(--border);">
-              <div class="field-label" style="margin-bottom: 8px;">
-                <span style="color: var(--gold); font-weight: 700;">Feed Station with Food</span>
-                <span id="stationFeedEqBadge" style="font-size: 11px; font-family: monospace; color: var(--gold);">≈ 0 s / 100 Nut.</span>
-              </div>
-              <div class="field-row field-row-2" style="margin-bottom: 0;">
-                <div class="field-box" style="background: var(--surface-well);">
-                  <div class="field-label">
-                    <span>Station Food</span>
-                    <span id="stationFoodNutBadge" style="font-size: 10px; color: var(--gold);">1,512 Nut. (★ 2× Fav)</span>
+            <!-- Crafting Food Panel (Visible when Crafting Food is ON in Top Header) -->
+            <div id="saladOptionsBox" class="options-glow-box" style="display: none; border-color: var(--success);">
+              <div class="options-inline-row">
+                <span class="options-inline-label" style="color: var(--success);">Crafting Food</span>
+                <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; flex: 1 1 200px; min-width: 0;">
+                  <img id="saladIcon" class="item-icon" src="" alt="Food" style="width: 30px; height: 30px; display: none; flex-shrink: 0;">
+                  <div style="flex: 1 1 150px; min-width: 140px; display: flex;">
+                    <select id="saladSelect" class="field-input"></select>
                   </div>
-                  <div style="display: flex; align-items: center; gap: 8px;">
-                    <img id="stationFoodIcon" class="item-icon" src="" alt="Station Food" style="width: 30px; height: 30px; flex-shrink: 0;">
+                  <div style="width: 128px; flex: 0 0 128px;">
+                    <input id="saladSelectedPriceInput" type="number" min="0" value="4200" title="Selected Crafting Food Price" class="field-input" style="color: var(--success); font-family: monospace; font-weight: 800;">
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Station Food Panel (Visible when Feed Station is ON in Top Header) -->
+            <div id="feedStationControls" class="options-glow-box advanced-only" style="display: none; border-color: var(--gold);">
+              <div class="options-inline-row">
+                <span class="options-inline-label" style="color: var(--gold);">Station Food</span>
+                <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; flex: 1 1 200px; min-width: 0;">
+                  <img id="stationFoodIcon" class="item-icon" src="" alt="Station Food" style="width: 30px; height: 30px; flex-shrink: 0;">
+                  <div style="flex: 1 1 150px; min-width: 140px; display: flex;">
                     <select id="stationFoodSelect" class="field-input"></select>
                   </div>
-                </div>
-
-                <div class="field-box" style="background: var(--surface-well);">
-                  <div class="field-label">
-                    <span id="stationFoodPriceLabel">Price per Food</span>
-                    <button type="button" id="stationFoodAgeBadge" class="price-age age-stale" title="Click to refresh food price from Europe AODP">Manual</button>
+                  <div style="width: 128px; flex: 0 0 128px;">
+                    <input id="stationFoodSelectedPriceInput" type="number" min="0" value="2800" title="Selected Station Food Price" class="field-input" style="color: var(--gold); font-family: monospace; font-weight: 800;">
                   </div>
-                  <input type="number" id="stationFoodPriceInput" min="0" value="4200" class="field-input" style="color: var(--gold);">
                 </div>
-              </div>
-            </div>
-
-            <!-- Food Eaten Before Crafting -->
-            <div class="field-box advanced-only" style="margin-bottom: 12px;">
-              <div class="field-label">
-                <span>Food Eaten Before Crafting</span>
-                <span id="saladEffectBadge" style="font-size: 10px; color: var(--success);">No Food (+0 Quality)</span>
-              </div>
-              <div style="display: flex; align-items: center; gap: 8px;">
-                <img id="saladIcon" class="item-icon" src="" alt="Food" style="width: 32px; height: 32px; display: none; flex-shrink: 0;">
-                <select id="saladSelect" class="field-input"></select>
-              </div>
-            </div>
-
-            <!-- Focus Cost Summary Box -->
-            <div style="background: var(--surface-well); border: 1px solid var(--border-subtle); border-radius: 8px; padding: 10px 12px;">
-              <div class="options-center-row" style="font-size: 12px; margin-bottom: 4px;">
-                <span style="font-weight: 600; color: var(--text-muted);">Focus Cost / Craft:</span>
-                <span id="focusCostVal" style="font-weight: 800; font-family: monospace; color: var(--cyan); font-size: 14px;">0 FP</span>
-              </div>
-              <div class="options-center-row" style="font-size: 11px; color: var(--text-muted);">
-                <span>Tree Mastery: <strong id="quickMasteryVal" style="color: var(--gold);">100</strong> | <span id="quickSpecItemLabel">Broadsword</span> Spec: <strong id="quickSpecVal" style="color: var(--text);">100</strong> | Cross: <strong id="quickCrossVal" style="color: var(--purple);">700</strong></span>
-                <button type="button" onclick="openSpecsModal()" style="background: none; border: none; color: var(--cyan); font-weight: 700; font-size: 11px; cursor: pointer; text-decoration: underline;">
-                  Edit Specs ➔
-                </button>
               </div>
             </div>
           </section>
-        </div>
 
-        <!-- Card 3: Craft Batch & Market Prices -->
-        <section class="card">
+        <!-- Craft Batch & Sell Prices Card (Stacked directly under 2. Options) -->
+        <section id="craftBatchSellCard" class="card">
           <div class="card-header">
-            <h2 class="card-title">3. Craft Batch &amp; Market Prices</h2>
-            <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px;">
-              <span style="font-size: 11px; color: var(--text-muted);">Quick Batch:</span>
-              <button class="btn-item" style="padding: 3px 8px; min-width: auto;" onclick="setBatch(10)">10</button>
-              <button class="btn-item" style="padding: 3px 8px; min-width: auto;" onclick="setBatch(50)">50</button>
-              <button class="btn-item" style="padding: 3px 8px; min-width: auto;" onclick="setBatch(100)">100</button>
-              <button class="btn-item" style="padding: 3px 8px; min-width: auto; color: var(--cyan);" onclick="fitFocusPool(10000)">10k Focus</button>
-              <button class="btn-item" style="padding: 3px 8px; min-width: auto; color: var(--cyan);" onclick="fitFocusPool(20000)">20k Focus</button>
-              <button class="btn-item" style="padding: 3px 8px; min-width: auto; color: var(--cyan);" onclick="fitFocusPool(30000)">30k Focus</button>
-            </div>
+            <h2 class="card-title">3. Amount &amp; Sell Prices</h2>
           </div>
 
-          <div class="field-row field-row-auto">
-            <div class="field-box">
-              <div class="field-label"><span>Initial Craft Batch</span></div>
-              <input type="number" id="quantityInput" min="1" value="10" class="field-input" style="color: var(--gold);">
+          <div class="field-row" style="grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); margin-bottom: 0;">
+            <div class="field-box" style="display: flex; align-items: center; border-left: 3px solid var(--gold); min-width: 0;">
+              <div class="options-inline-row" style="width: 100%; flex-wrap: nowrap;">
+                <span class="options-inline-label" style="color: var(--gold); min-width: auto;">Items to Craft</span>
+                <input type="number" id="quantityInput" min="1" value="10" class="field-input" style="color: var(--gold); flex: 1; min-width: 0;">
+              </div>
             </div>
 
-            <div class="field-box">
-              <div class="field-label">
-                <span id="primaryMatPriceLabel">Primary Material Buy</span>
-                <button type="button" id="primaryAgeBadge" class="price-age age-stale" title="Click to refresh price from Europe AODP">Manual</button>
-              </div>
-              <input type="number" id="primaryMatPriceInput" min="0" class="field-input" value="320">
-            </div>
-
-            <div class="field-box" id="secondaryMatBox">
-              <div class="field-label">
-                <span id="secondaryMatPriceLabel">Secondary Material Buy</span>
-                <button type="button" id="secondaryAgeBadge" class="price-age age-stale" title="Click to refresh price from Europe AODP">Manual</button>
-              </div>
-              <input type="number" id="secondaryMatPriceInput" min="0" class="field-input" value="320">
-            </div>
-
-            <div class="field-box" id="artifactPriceBox" style="display: none; border-color: var(--purple);">
-              <div class="field-label">
-                <span id="artifactPriceLabel" style="color: var(--purple);">Artifact Buy (0% RRR)</span>
-                <button type="button" id="artifactAgeBadge" class="price-age age-stale" title="Click to refresh price from Europe AODP">Manual</button>
-              </div>
-              <input type="number" id="artifactPriceInput" min="0" class="field-input" value="4500" style="color: var(--purple);">
-            </div>
-
-            <div class="field-box" id="rarePartPriceBox" style="display: none; border-color: var(--cyan);">
-              <div class="field-label">
-                <span id="rarePartPriceLabel" style="color: var(--cyan);">Animal Remains (0% RRR)</span>
-                <button type="button" id="rarePartAgeBadge" class="price-age age-stale" title="Click to refresh price from Europe AODP">Manual</button>
-              </div>
-              <input type="number" id="rarePartPriceInput" min="0" class="field-input" value="18000" style="color: var(--cyan);">
-            </div>
-
-            <div class="field-box advanced-only" id="emptyJournalBox">
-              <div class="field-label">
-                <span id="emptyJournalPriceLabel">Empty Journal Buy</span>
-                <button type="button" id="emptyJournalAgeBadge" class="price-age age-stale" title="Click to refresh price from Europe AODP">Manual</button>
-              </div>
-              <input type="number" id="emptyJournalPriceInput" min="0" class="field-input" value="3500">
-            </div>
-
-            <div class="field-box advanced-only" id="fullJournalBox">
-              <div class="field-label">
-                <span id="fullJournalPriceLabel">Full Journal Sell</span>
-                <button type="button" id="fullJournalAgeBadge" class="price-age age-stale" title="Click to refresh price from Europe AODP">Manual</button>
-              </div>
-              <input type="number" id="fullJournalPriceInput" min="0" class="field-input" value="11500" style="color: var(--gold);">
-            </div>
-
-            <div class="field-box advanced-only" id="saladPriceBox" style="display: none;">
-              <div class="field-label">
-                <span id="saladPriceLabel" style="color: var(--success);">Crafting Food Cost</span>
-                <button type="button" id="saladAgeBadge" class="price-age age-stale" title="Click to refresh price from Europe AODP">Manual</button>
-              </div>
-              <input type="number" id="saladPriceInput" min="0" class="field-input" value="2800" style="color: var(--success);">
-            </div>
-
-            <div class="field-box" id="singleSellBox">
-              <div class="field-label">
-                <span id="outputPriceLabel">Crafted Item Sell</span>
-                <button type="button" id="outputAgeBadge" class="price-age age-stale" title="Click to refresh price from Europe AODP">Manual</button>
-              </div>
-              <input type="number" id="outputPriceInput" min="0" class="field-input" value="8500" style="color: var(--success);">
-            </div>
-          </div>
-
-          <div id="qualitySellPanel" class="quality-sell-panel" style="display: none;">
-            <div class="quality-sell-header">
-              <span>Quality-Weighted Expected Sell Prices (Q1–Q5)</span>
-              <span id="weightedAvgSellBadge" style="color: var(--success); font-family: monospace; font-size: 12px;">Expected Avg Sell: 0 s/item</span>
-            </div>
-            <div class="quality-sell-grid">
-              <div class="field-box" style="border-top: 2px solid #9ca3af;">
-                <div class="field-label">
-                  <span id="qWeightLabel1" style="color: #9ca3af;">Q1 Normal (0%)</span>
-                  <button type="button" id="qAgeBadge1" class="price-age age-stale" title="Refresh Q1 price from Europe AODP">Manual</button>
-                </div>
-                <input type="number" id="qPriceInput1" min="0" class="field-input" value="0" style="color: #e5e7eb;">
-              </div>
-              <div class="field-box" style="border-top: 2px solid #60a5fa;">
-                <div class="field-label">
-                  <span id="qWeightLabel2" style="color: #60a5fa;">Q2 Good (0%)</span>
-                  <button type="button" id="qAgeBadge2" class="price-age age-stale" title="Refresh Q2 price from Europe AODP">Manual</button>
-                </div>
-                <input type="number" id="qPriceInput2" min="0" class="field-input" value="0" style="color: #60a5fa;">
-              </div>
-              <div class="field-box" style="border-top: 2px solid #94a3b8;">
-                <div class="field-label">
-                  <span id="qWeightLabel3" style="color: #94a3b8;">Q3 Outst. (0%)</span>
-                  <button type="button" id="qAgeBadge3" class="price-age age-stale" title="Refresh Q3 price from Europe AODP">Manual</button>
-                </div>
-                <input type="number" id="qPriceInput3" min="0" class="field-input" value="0" style="color: #cbd5e1;">
-              </div>
-              <div class="field-box" style="border-top: 2px solid #c084fc;">
-                <div class="field-label">
-                  <span id="qWeightLabel4" style="color: #c084fc;">Q4 Excel. (0%)</span>
-                  <button type="button" id="qAgeBadge4" class="price-age age-stale" title="Refresh Q4 price from Europe AODP">Manual</button>
-                </div>
-                <input type="number" id="qPriceInput4" min="0" class="field-input" value="0" style="color: #c084fc;">
-              </div>
-              <div class="field-box" style="border-top: 2px solid #fbbf24;">
-                <div class="field-label">
-                  <span id="qWeightLabel5" style="color: #fbbf24;">Q5 Mast. (0%)</span>
-                  <button type="button" id="qAgeBadge5" class="price-age age-stale" title="Refresh Q5 price from Europe AODP">Manual</button>
-                </div>
-                <input type="number" id="qPriceInput5" min="0" class="field-input" value="0" style="color: #fbbf24;">
+            <div class="field-box" id="singleSellBox" style="display: flex; align-items: center; border-left: 3px solid var(--success); min-width: 0;">
+              <div class="options-inline-row" style="width: 100%; flex-wrap: nowrap;">
+                <span id="outputPriceLabel" class="options-inline-label" style="color: var(--success); min-width: auto;">Crafted Item Sell</span>
+                <button type="button" id="outputAgeBadge" class="price-age age-stale" style="display: none;">Manual</button>
+                <input type="number" id="outputPriceInput" min="0" class="field-input" value="8500" style="color: var(--success); flex: 1; min-width: 0;">
               </div>
             </div>
           </div>
 
-          <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px;">
-            <div style="color: var(--text-muted); font-size: 11px;">
-              Total Crafts (with RRR): <strong id="totalActionsPreview" style="color: var(--cyan); font-family: monospace;">10 items</strong>
+          <div id="qualitySellPanel" class="quality-sell-panel" style="display: none; margin-top: 10px;">
+            <div class="quality-sell-header" style="margin-bottom: 8px;">
+              <span>Quality Prices</span>
+              <span id="weightedAvgSellBadge" style="color: var(--success); font-family: monospace; font-size: 11px;">Avg: 0 s/item</span>
             </div>
-            <div style="font-size: 11px; color: var(--text-muted);">
-              Fees: <strong id="appliedFeeText" style="color: var(--accent); font-family: monospace;">Sell 6.5% · Buy 2.5%</strong>
+            <div style="display: flex; flex-direction: column; gap: 6px;">
+              <div class="options-glow-box" style="margin-bottom: 0; padding: 7px 10px; border-color: #d4d4d8;">
+                <div class="options-inline-row" style="flex-wrap: nowrap; justify-content: space-between;">
+                  <span id="qWeightLabel1" class="options-inline-label" style="color: #d4d4d8; min-width: auto; white-space: nowrap;">Normal (0%)</span>
+                  <button type="button" id="qAgeBadge1" class="price-age age-stale" style="display: none;">Manual</button>
+                  <input type="number" id="qPriceInput1" min="0" class="field-input" value="0" style="color: #d4d4d8; flex: 1; min-width: 0;">
+                </div>
+              </div>
+              <div class="options-glow-box" style="margin-bottom: 0; padding: 7px 10px; border-color: #60a5fa;">
+                <div class="options-inline-row" style="flex-wrap: nowrap; justify-content: space-between;">
+                  <span id="qWeightLabel2" class="options-inline-label" style="color: #60a5fa; min-width: auto; white-space: nowrap;">Good (0%)</span>
+                  <button type="button" id="qAgeBadge2" class="price-age age-stale" style="display: none;">Manual</button>
+                  <input type="number" id="qPriceInput2" min="0" class="field-input" value="0" style="color: #60a5fa; flex: 1; min-width: 0;">
+                </div>
+              </div>
+              <div class="options-glow-box" style="margin-bottom: 0; padding: 7px 10px; border-color: #c084fc;">
+                <div class="options-inline-row" style="flex-wrap: nowrap; justify-content: space-between;">
+                  <span id="qWeightLabel3" class="options-inline-label" style="color: #c084fc; min-width: auto; white-space: nowrap;">Outstanding (0%)</span>
+                  <button type="button" id="qAgeBadge3" class="price-age age-stale" style="display: none;">Manual</button>
+                  <input type="number" id="qPriceInput3" min="0" class="field-input" value="0" style="color: #c084fc; flex: 1; min-width: 0;">
+                </div>
+              </div>
+              <div class="options-glow-box" style="margin-bottom: 0; padding: 7px 10px; border-color: #fb923c;">
+                <div class="options-inline-row" style="flex-wrap: nowrap; justify-content: space-between;">
+                  <span id="qWeightLabel4" class="options-inline-label" style="color: #fb923c; min-width: auto; white-space: nowrap;">Excellent (0%)</span>
+                  <button type="button" id="qAgeBadge4" class="price-age age-stale" style="display: none;">Manual</button>
+                  <input type="number" id="qPriceInput4" min="0" class="field-input" value="0" style="color: #fb923c; flex: 1; min-width: 0;">
+                </div>
+              </div>
+              <div class="options-glow-box" style="margin-bottom: 0; padding: 7px 10px; border-color: #facc15;">
+                <div class="options-inline-row" style="flex-wrap: nowrap; justify-content: space-between;">
+                  <span id="qWeightLabel5" class="options-inline-label" style="color: #facc15; min-width: auto; white-space: nowrap;">Masterpiece (0%)</span>
+                  <button type="button" id="qAgeBadge5" class="price-age age-stale" style="display: none;">Manual</button>
+                  <input type="number" id="qPriceInput5" min="0" class="field-input" value="0" style="color: #facc15; flex: 1; min-width: 0;">
+                </div>
+              </div>
             </div>
           </div>
         </section>
+          </div>
+        </div>
 
         <!-- Quality Roll Chances Card -->
         <section class="card advanced-only">
@@ -1500,8 +1627,111 @@
 
       </div>
 
-      <!-- Right Column: Save Craft + Sticky Crafting KPIs + Item Prices -->
+      <!-- Right Column: Recipe + Crafting KPIs + Save Craft + Item Prices + Collapsible Boxes -->
       <div id="priceMatrixColumn" class="side-price-column">
+        <div class="recipe-callout">
+          <div class="recipe-items">
+            <div class="recipe-group">
+              <span class="recipe-stack" id="primaryMatStack">
+                <img id="primaryMatIcon" class="item-icon" src="" alt="Primary Material">
+                <span id="primaryMatQtyBadge" class="recipe-qty-badge">0x</span>
+              </span>
+              <span class="recipe-stack" id="secondaryMatStack">
+                <img id="secondaryMatIcon" class="item-icon" src="" alt="Secondary Material">
+                <span id="secondaryMatQtyBadge" class="recipe-qty-badge">0x</span>
+              </span>
+              <span class="recipe-stack" id="artifactStack" style="display: none;">
+                <img id="artifactRecipeIcon" class="item-icon" src="" alt="Artifact" style="border-color: var(--purple);">
+                <span id="artifactQtyBadge" class="recipe-qty-badge">0x</span>
+              </span>
+              <span class="recipe-stack" id="rarePartStack" style="display: none;">
+                <img id="rarePartRecipeIcon" class="item-icon" src="" alt="Animal Remains" style="border-color: var(--cyan);">
+                <span id="rarePartQtyBadge" class="recipe-qty-badge">0x</span>
+              </span>
+              <span class="recipe-stack" id="journalStack" style="display: none;">
+                <img id="journalRecipeIcon" class="item-icon" src="" alt="Journals Needed" style="border-color: var(--gold);">
+                <span id="journalQtyBadge" class="recipe-qty-badge">0x</span>
+              </span>
+              <span class="recipe-stack" id="stationFoodStack" style="display: none;">
+                <img id="stationFoodRecipeIcon" class="item-icon" src="" alt="Station Food Needed" style="border-color: var(--gold);">
+                <span id="stationFoodQtyBadge" class="recipe-qty-badge">0x</span>
+              </span>
+            </div>
+            <div class="recipe-divider" aria-hidden="true"><span>▸</span></div>
+            <div class="recipe-group">
+              <span class="recipe-stack">
+                <img id="craftedIcon" class="item-icon" src="" alt="Crafted Item">
+                <span id="craftedQtyBadge" class="recipe-qty-badge">0x</span>
+              </span>
+              <span class="recipe-stack is-leftover" id="leftoverPrimaryStack" style="display: none;" title="Leftover returned primary material">
+                <img id="leftoverPrimaryIcon" class="item-icon" src="" alt="Leftover Primary Material">
+                <span id="leftoverPrimaryQtyBadge" class="recipe-qty-badge">0x</span>
+              </span>
+              <span class="recipe-stack is-leftover" id="leftoverSecondaryStack" style="display: none;" title="Leftover returned secondary material">
+                <img id="leftoverSecondaryIcon" class="item-icon" src="" alt="Leftover Secondary Material">
+                <span id="leftoverSecondaryQtyBadge" class="recipe-qty-badge">0x</span>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Compact Crafting KPI Stack -->
+        <div class="kpi-grid">
+          <div id="kpiProfitCard" class="kpi-card" style="border-left-color: var(--success);">
+            <div class="options-inline-row" style="justify-content: space-between; gap: 8px; flex-wrap: nowrap;">
+              <span id="kpiProfitLabel" class="options-inline-label" style="color: var(--success); min-width: auto;">Profit</span>
+              <span class="kpi-split-divider" style="height: 16px;"></span>
+              <div id="netProfitVal" class="kpi-val text-pos" style="font-size: 16px; white-space: nowrap;">+0 Silver</div>
+              <span class="kpi-split-divider" style="height: 16px;"></span>
+              <div id="profitMarginSub" class="kpi-sub" style="margin: 0; white-space: nowrap;">0% ROI · 0 / craft</div>
+            </div>
+          </div>
+
+          <div id="kpiFocusCard" class="kpi-card advanced-only" style="border-left-color: var(--cyan);">
+            <div class="options-inline-row" style="justify-content: space-between; gap: 8px;">
+              <span id="kpiFocusLabel" class="options-inline-label" style="color: var(--cyan); min-width: auto;">Focus</span>
+              <div class="kpi-split-row" style="flex: 1; justify-content: flex-end;">
+                <div id="silverFocusVal" class="kpi-val" style="color: var(--cyan); font-size: 16px;" data-tooltip="Net Profit divided by Total Focus Points consumed">
+                  0 S/FP
+                </div>
+                <span id="focusRatingDivider" class="kpi-split-divider" style="display: none;"></span>
+                <div id="focusRatingSub" class="kpi-val" style="color: var(--cyan); display: none; font-size: 13px;"></div>
+              </div>
+            </div>
+          </div>
+
+          <div id="kpiBreakEvenCard" class="kpi-card" style="border-left-color: var(--purple);">
+            <div class="options-inline-row" style="justify-content: space-between; gap: 8px;">
+              <span class="options-inline-label" style="color: var(--purple); min-width: auto;">Break-Even</span>
+              <div id="breakEvenVal" class="kpi-val" style="color: var(--purple); font-size: 16px; white-space: nowrap;" data-tooltip="Minimum unit sell price required to cover net material cost, artifacts, station fee, and sales tax">
+                0 Silver
+              </div>
+            </div>
+          </div>
+
+          <div id="kpiCraftCostCard" class="kpi-card" style="border-left-color: var(--accent);">
+            <div class="options-inline-row" style="justify-content: space-between; gap: 8px;">
+              <span class="options-inline-label" style="color: var(--accent); min-width: auto;">Crafted Cost / Item</span>
+              <div id="unitCraftCostVal" class="kpi-val" style="color: var(--accent); font-size: 16px; white-space: nowrap;" data-tooltip="Exact net crafting cost per finished item (materials + artifact + station + buy fees minus journal profit and leftover materials)">
+                0 Silver
+              </div>
+            </div>
+          </div>
+
+          <div id="kpiFameCard" class="kpi-card advanced-only" style="border-left-color: #93c5fd;">
+            <div class="options-inline-row" style="justify-content: space-between; gap: 8px;">
+              <span class="options-inline-label" style="color: #93c5fd; min-width: auto;">Fame Gained</span>
+              <div class="kpi-split-row" style="flex: 1; justify-content: flex-end;">
+                <div id="fameTotalVal" class="kpi-val" style="color: #93c5fd; font-size: 16px;" data-tooltip="Total Destiny Board Crafting Fame gained for this batch">
+                  0 Fame
+                </div>
+                <span class="kpi-split-divider"></span>
+                <div id="famePerCraftSub" class="kpi-val" style="color: #93c5fd; font-size: 13px;">0 / craft</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
         <div class="save-craft-box">
           <button id="saveCraftBtn" class="btn-action" type="button" style="width: 100%; justify-content: center; padding: 10px 14px; font-size: 13px;">
             💾 Save Craft
@@ -1511,85 +1741,34 @@
           </div>
         </div>
 
-        <!-- 1x7 Crafting KPI Stack -->
-        <div class="kpi-grid">
-          <div class="kpi-card">
-            <div class="kpi-label">Total Net Profit</div>
-            <div id="netProfitVal" class="kpi-val text-pos">+0 Silver</div>
-            <div id="profitMarginSub" class="kpi-sub">0.0% ROI · 0 / craft</div>
-          </div>
-
-          <div class="kpi-card advanced-only">
-            <div class="kpi-label">Silver / Focus (S/FP)</div>
-            <div id="silverFocusVal" class="kpi-val" style="color: var(--cyan);" data-tooltip="Net Profit divided by Total Focus Points consumed">
-              0 S/FP
-            </div>
-            <div id="focusRatingSub" class="kpi-sub" style="display: none;"></div>
-          </div>
-
-          <div class="kpi-card">
-            <div class="kpi-label">Total Crafted Output</div>
-            <div id="outputVal" class="kpi-val" style="color: var(--gold);">0 Crafted</div>
-            <div id="leftoverSub" class="kpi-sub">Leftover Mats: 0</div>
-          </div>
-
-          <div class="kpi-card">
-            <div class="kpi-label">Break-Even Sell Price</div>
-            <div id="breakEvenVal" class="kpi-val" style="color: var(--purple);" data-tooltip="Minimum unit sell price required to cover net material cost, artifacts, station fee, and sales tax">
-              0 Silver
-            </div>
-          </div>
-
-          <div class="kpi-card">
-            <div class="kpi-label">Crafted Cost / Unit</div>
-            <div id="unitCraftCostVal" class="kpi-val" style="color: var(--accent);" data-tooltip="Exact net crafting cost per finished item (materials + artifact + station + buy fees minus journal profit and leftover materials)">
-              0 Silver
-            </div>
-          </div>
-
-          <div class="kpi-card advanced-only">
-            <div class="kpi-label">Fame Gained</div>
-            <div id="fameTotalVal" class="kpi-val" style="color: #93c5fd;" data-tooltip="Total Destiny Board Crafting Fame gained for this batch">
-              0 Fame
-            </div>
-            <div id="famePerCraftSub" class="kpi-sub">0 / craft</div>
-          </div>
-
-          <div id="stationFoodKpiCard" class="kpi-card advanced-only" style="display: none;">
-            <div class="kpi-label">Station Food Needed</div>
-            <div id="stationFoodNeededVal" class="kpi-val" style="color: var(--gold);" data-tooltip="Amount of station food required to supply the total crafting nutrition for this batch (Favorite station food gives 2× nutrition)">
-              0 Food
-            </div>
-            <div id="stationFoodNeededSub" class="kpi-sub">0 Nut.</div>
-          </div>
-        </div>
-
         <aside id="priceMatrixSidebar" class="side-price-panel">
           <div class="card-header" style="margin-bottom: 10px; padding-bottom: 8px;">
             <div>
               <h3 class="card-title" style="font-size: 12px;">Item Prices</h3>
-              <div style="font-size: 10px; color: var(--text-muted);" id="sideResourceName">Broadsword (T4–T8 · Lymhurst · EU)</div>
             </div>
             <button id="fetchAllPricesBtn" class="btn-action" type="button" style="padding: 5px 11px; font-size: 11px;">
               Fetch Prices
             </button>
           </div>
 
-          <div style="max-height: 70vh; overflow-y: auto; padding-right: 4px;">
-            <table class="price-matrix-table">
-              <thead>
-                <tr>
-                  <th>Tier</th>
-                  <th id="matrixCol1Header">Mat 1</th>
-                  <th id="matrixCol2Header">Mat 2</th>
-                  <th id="matrixColArtHeader" style="display: none; color: var(--purple);">Artifact</th>
-                  <th id="matrixCol3Header">Crafted</th>
-                </tr>
-              </thead>
-              <tbody id="priceMatrixBody"></tbody>
-            </table>
-          </div>
+          <div id="priceMatrixGroups" style="display: flex; flex-direction: column; gap: 12px; overflow-x: hidden;"></div>
+          <div id="rarePartPriceList" style="margin-top: 10px;"></div>
         </aside>
+
+        <details id="journalsPriceBox" class="collapsible-price-box" style="border-color: var(--gold);">
+          <summary style="color: var(--gold);">Journals (Empty / Full)</summary>
+          <div id="journalsPriceList" class="collapsible-price-body"></div>
+        </details>
+
+        <details id="craftingFoodPriceBox" class="collapsible-price-box" style="border-color: var(--success);">
+          <summary style="color: var(--success);">Crafting Food</summary>
+          <div id="craftingFoodPriceList" class="collapsible-price-body"></div>
+        </details>
+
+        <details id="stationFoodPriceBox" class="collapsible-price-box" style="border-color: var(--gold);">
+          <summary style="color: var(--gold);">Station Food</summary>
+          <div id="stationFoodPriceList" class="collapsible-price-body"></div>
+        </details>
       </div>
 
     </div>
@@ -1658,9 +1837,9 @@
       let useJournals = true;
       let dailyBonus = 0;
       let selectedSaladId = 'none';
+      let lastSaladId = 'potato_0';
       let useQualityPricing = false;
       let feedStation = false;
-      let simpleMode = true;
       let selectedStationFoodId = 'auto';
       let stationTax = 400;
       let quantity = 10;
@@ -1813,14 +1992,13 @@
       const orderTypeToggle = document.getElementById('orderTypeToggle');
       const directTradeToggle = document.getElementById('directTradeToggle');
       const focusToggle = document.getElementById('focusToggle');
-      const compoundToggle = document.getElementById('compoundToggle');
       const journalToggle = document.getElementById('journalToggle');
       const categoryGroup = document.getElementById('categoryGroup');
       const treeGroup = document.getElementById('treeGroup');
       const itemGroup = document.getElementById('itemGroup');
       const tierGroup = document.getElementById('tierGroup');
       const enchantGroup = document.getElementById('enchantGroup');
-      const cityGroup = document.getElementById('cityGroup');
+      const cityTopSelect = document.getElementById('cityTopSelect');
       const hideoutConfigContainer = document.getElementById('hideoutConfigContainer');
       const hideoutZoneQualitySelect = document.getElementById('hideoutZoneQualitySelect');
       const hideoutPowerLevelSelect = document.getElementById('hideoutPowerLevelSelect');
@@ -1828,19 +2006,115 @@
       const customRRRContainer = document.getElementById('customRRRContainer');
       const dailyBonusSelect = document.getElementById('dailyBonusSelect');
       const saladSelect = document.getElementById('saladSelect');
-      const foodTopSelect = document.getElementById('foodTopSelect');
+      const foodTopToggle = document.getElementById('foodTopToggle');
+      const saladOptionsBox = document.getElementById('saladOptionsBox');
+      const taxDropdownBtn = document.getElementById('taxDropdownBtn');
+      const taxDropdownMenu = document.getElementById('taxDropdownMenu');
       const qualityPricingToggle = document.getElementById('qualityPricingToggle');
-      const simpleModeToggle = document.getElementById('simpleModeToggle');
       const stationTaxBox = document.getElementById('stationTaxBox');
       const stationTaxInput = document.getElementById('stationTaxInput');
       const feedStationToggle = document.getElementById('feedStationToggle');
       const feedStationControls = document.getElementById('feedStationControls');
       const stationFoodSelect = document.getElementById('stationFoodSelect');
       const stationFoodIcon = document.getElementById('stationFoodIcon');
-      const stationFoodNutBadge = document.getElementById('stationFoodNutBadge');
-      const stationFeedEqBadge = document.getElementById('stationFeedEqBadge');
-      const stationFoodPriceInput = document.getElementById('stationFoodPriceInput');
-      const stationFoodAgeBadge = document.getElementById('stationFoodAgeBadge');
+      const saladSelectedPriceInput = document.getElementById('saladSelectedPriceInput');
+      const stationFoodSelectedPriceInput = document.getElementById('stationFoodSelectedPriceInput');
+      const rarePartPriceList = document.getElementById('rarePartPriceList');
+      const journalsPriceList = document.getElementById('journalsPriceList');
+      const craftingFoodPriceList = document.getElementById('craftingFoodPriceList');
+      const stationFoodPriceList = document.getElementById('stationFoodPriceList');
+
+      const allStyledDropdownMenus = [];
+      function closeAllStyledDropdowns(except) {
+        allStyledDropdownMenus.forEach(m => {
+          if (m !== except) m.classList.remove('open');
+        });
+      }
+      document.addEventListener('click', () => closeAllStyledDropdowns(null));
+
+      function enhanceSelectDropdown(selectEl, opts = {}) {
+        if (!selectEl || !selectEl.parentNode || selectEl._ddEnhanced) return;
+        selectEl._ddEnhanced = true;
+        const wrap = document.createElement('div');
+        wrap.className = 'tax-dropdown-wrap styled-dd-wrap' + (opts.autoWidth ? ' auto-width' : '');
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn-toggle styled-dd-btn' + (opts.accentBtn ? ' active' : '');
+        if (selectEl.title) btn.title = selectEl.title;
+        btn.innerHTML = `<span class="dd-label"></span><span class="dd-caret">▾</span>`;
+        const menu = document.createElement('div');
+        menu.className = 'tax-dropdown-menu styled-dd-menu';
+        allStyledDropdownMenus.push(menu);
+
+        selectEl.parentNode.insertBefore(wrap, selectEl);
+        wrap.appendChild(btn);
+        wrap.appendChild(menu);
+        wrap.appendChild(selectEl);
+        selectEl.style.display = 'none';
+
+        const refresh = () => {
+          const optEls = Array.from(selectEl.options || []);
+          const selectedOpt = optEls.find(o => o.value === selectEl.value) || optEls[0];
+          const labelSpan = btn.querySelector('.dd-label');
+          if (labelSpan) {
+            labelSpan.textContent = selectedOpt ? selectedOpt.textContent : '';
+            labelSpan.style.color = (selectedOpt && selectedOpt.dataset && selectedOpt.dataset.color) || opts.defaultColor || 'var(--text)';
+          }
+          menu.innerHTML = '';
+          optEls.forEach(o => {
+            const itemBtn = document.createElement('button');
+            itemBtn.type = 'button';
+            const isActive = o.value === selectEl.value;
+            itemBtn.className = 'btn-toggle' + (isActive ? ' active' : '');
+            const c = (o.dataset && o.dataset.color) || (isActive ? 'var(--success)' : 'var(--text)');
+            itemBtn.style.color = c;
+            if (o.dataset && o.dataset.icon) {
+              itemBtn.style.justifyContent = 'flex-start';
+              itemBtn.style.gap = '8px';
+              const iconImg = document.createElement('img');
+              iconImg.src = o.dataset.icon;
+              iconImg.alt = '';
+              iconImg.className = 'item-icon';
+              iconImg.style.width = '22px';
+              iconImg.style.height = '22px';
+              iconImg.style.flexShrink = '0';
+              const txt = document.createElement('span');
+              txt.textContent = o.textContent;
+              itemBtn.appendChild(iconImg);
+              itemBtn.appendChild(txt);
+            } else {
+              itemBtn.textContent = o.textContent;
+            }
+            itemBtn.onclick = (e) => {
+              e.stopPropagation();
+              selectEl.value = o.value;
+              if (typeof selectEl.onchange === 'function') {
+                selectEl.onchange({ target: selectEl });
+              }
+              menu.classList.remove('open');
+              refresh();
+            };
+            menu.appendChild(itemBtn);
+          });
+        };
+
+        btn.onclick = (e) => {
+          e.stopPropagation();
+          const wasOpen = menu.classList.contains('open');
+          closeAllStyledDropdowns(menu);
+          taxDropdownMenu.classList.remove('open');
+          if (!wasOpen) {
+            refresh();
+            menu.classList.add('open');
+          } else {
+            menu.classList.remove('open');
+          }
+        };
+        menu.onclick = (e) => e.stopPropagation();
+
+        selectEl._ddRefresh = refresh;
+        refresh();
+      }
 
       function getResolvedStationFood() {
         const favId = C.STATION_FAVORITE_FOOD[selectedCategory] || 'T6_MEAL_STEW';
@@ -1857,43 +2131,40 @@
 
         const autoOpt = document.createElement('option');
         autoOpt.value = 'auto';
-        autoOpt.textContent = `★ Auto Favorite: ${favObj.name} (${(favObj.nutrition * 2).toLocaleString()} Nut.)`;
+        autoOpt.textContent = `★ Auto Favorite: ${favObj.name}`;
+        autoOpt.dataset.icon = C.getRenderUrl(favObj.itemId, 1, 48);
         stationFoodSelect.appendChild(autoOpt);
 
         C.STATION_FOODS.forEach(sf => {
           const isFav = sf.favoriteFor === selectedCategory;
-          const effNut = sf.nutrition * (isFav ? 2 : 1);
           const opt = document.createElement('option');
           opt.value = sf.id;
-          opt.textContent = isFav
-            ? `★ ${sf.name} (${effNut.toLocaleString()} Nut. · 2× Fav)`
-            : `${sf.name} (${effNut.toLocaleString()} Nut.)`;
+          opt.textContent = isFav ? `★ ${sf.name}` : sf.name;
+          opt.dataset.icon = C.getRenderUrl(sf.itemId, 1, 48);
           stationFoodSelect.appendChild(opt);
         });
         stationFoodSelect.value = selectedStationFoodId;
+        if (stationFoodSelect._ddRefresh) stationFoodSelect._ddRefresh();
       }
       populateStationFoodSelect();
 
       C.SALADS.forEach(s => {
         const opt1 = document.createElement('option');
         opt1.value = s.id;
-        opt1.textContent = s.name;
+        const baseName = s.name.split(' (')[0];
+        opt1.textContent = s.itemId ? baseName : 'None';
+        if (s.itemId) opt1.dataset.icon = C.getRenderUrl(s.itemId, 1, 48);
         saladSelect.appendChild(opt1);
-
-        const opt2 = document.createElement('option');
-        opt2.value = s.id;
-        opt2.textContent = `Food: ${s.name}`;
-        foodTopSelect.appendChild(opt2);
       });
+
+      enhanceSelectDropdown(cityTopSelect, { autoWidth: true, defaultColor: 'var(--gold)' });
+      enhanceSelectDropdown(dailyBonusSelect);
+      enhanceSelectDropdown(hideoutZoneQualitySelect);
+      enhanceSelectDropdown(hideoutPowerLevelSelect);
+      enhanceSelectDropdown(stationFoodSelect);
+      enhanceSelectDropdown(saladSelect);
       const quantityInput = document.getElementById('quantityInput');
       const customRRRInput = document.getElementById('customRRRInput');
-      const primaryMatPriceInput = document.getElementById('primaryMatPriceInput');
-      const secondaryMatPriceInput = document.getElementById('secondaryMatPriceInput');
-      const artifactPriceInput = document.getElementById('artifactPriceInput');
-      const rarePartPriceInput = document.getElementById('rarePartPriceInput');
-      const emptyJournalPriceInput = document.getElementById('emptyJournalPriceInput');
-      const fullJournalPriceInput = document.getElementById('fullJournalPriceInput');
-      const saladPriceInput = document.getElementById('saladPriceInput');
       const outputPriceInput = document.getElementById('outputPriceInput');
       const singleSellBox = document.getElementById('singleSellBox');
       const qualitySellPanel = document.getElementById('qualitySellPanel');
@@ -1918,11 +2189,9 @@
         4: document.getElementById('qWeightLabel4'),
         5: document.getElementById('qWeightLabel5'),
       };
-      const appliedFeeText = document.getElementById('appliedFeeText');
-      const priceMatrixBody = document.getElementById('priceMatrixBody');
+      const priceMatrixGroups = document.getElementById('priceMatrixGroups');
       const priceMatrixColumn = document.getElementById('priceMatrixColumn');
       const priceMatrixSidebar = document.getElementById('priceMatrixSidebar');
-      const togglePriceMatrixBtn = document.getElementById('togglePriceMatrixBtn');
       const fetchAllPricesBtn = document.getElementById('fetchAllPricesBtn');
       const saveCraftBtn = document.getElementById('saveCraftBtn');
       const savedCraftsCountBadge = document.getElementById('savedCraftsCountBadge');
@@ -1943,24 +2212,19 @@
           }
         });
         el.addEventListener('blur', () => {
+          if (el.value === '') return;
           const parsed = parseFloat(el.value);
-          if (Number.isNaN(parsed) || parsed < minVal) {
-            el.value = minVal;
+          if (Number.isNaN(parsed) || parsed < 0) {
+            el.value = 0;
           }
         });
       }
 
       bindNonNegativeInput(stationTaxInput, 0);
-      bindNonNegativeInput(stationFoodPriceInput, 0);
+      bindNonNegativeInput(saladSelectedPriceInput, 0);
+      bindNonNegativeInput(stationFoodSelectedPriceInput, 0);
       bindNonNegativeInput(quantityInput, 1);
       bindNonNegativeInput(customRRRInput, 0);
-      bindNonNegativeInput(primaryMatPriceInput, 0);
-      bindNonNegativeInput(secondaryMatPriceInput, 0);
-      bindNonNegativeInput(artifactPriceInput, 0);
-      bindNonNegativeInput(rarePartPriceInput, 0);
-      bindNonNegativeInput(emptyJournalPriceInput, 0);
-      bindNonNegativeInput(fullJournalPriceInput, 0);
-      bindNonNegativeInput(saladPriceInput, 0);
       bindNonNegativeInput(outputPriceInput, 0);
       [1, 2, 3, 4, 5].forEach(q => bindNonNegativeInput(qPriceInputs[q], 0));
 
@@ -1994,85 +2258,78 @@
         const buyTaxPct = (C.getBuyFeeRate({ buyOrderType }) * 100).toFixed(1).replace(/\.0$/, '');
 
         premiumToggle.className = 'btn-toggle' + (hasPremium ? ' active' : '');
-        premiumToggle.innerHTML = `Premium: <span style="color: ${hasPremium ? 'var(--gold)' : 'var(--danger)'};">${hasPremium ? 'ON (4%)' : 'OFF (8%)'}</span>`;
+        premiumToggle.innerHTML = `Premium: <span style="color: ${hasPremium ? 'var(--success)' : 'var(--danger)'};">${hasPremium ? 'ON (4%)' : 'OFF (8%)'}</span>`;
 
-        buyOrderToggle.className = 'btn-toggle advanced-only' + (buyOrderType === 'buy_order' ? ' active' : '');
+        buyOrderToggle.className = 'btn-toggle' + (buyOrderType === 'buy_order' ? ' active' : '');
         buyOrderToggle.innerHTML = `Buy: <span style="color: ${buyOrderType === 'buy_order' ? 'var(--accent)' : 'var(--success)'};">${buyOrderType === 'buy_order' ? `Order (${buyTaxPct}%)` : `Instant (${buyTaxPct}%)`}</span>`;
 
         orderTypeToggle.disabled = directTrade;
-        orderTypeToggle.className = 'btn-toggle advanced-only' + (!directTrade && orderType === 'sell_order' ? ' active' : '');
+        orderTypeToggle.className = 'btn-toggle' + (!directTrade && orderType === 'sell_order' ? ' active' : '');
         orderTypeToggle.innerHTML = directTrade
           ? `Sell: <span style="color: var(--text-muted);">Trade (0%)</span>`
           : `Sell: <span style="color: var(--accent);">${orderType === 'sell_order' ? `Order (${sellTaxPct}%)` : `Instant (${sellTaxPct}%)`}</span>`;
 
-        directTradeToggle.className = 'btn-toggle advanced-only' + (directTrade ? ' active' : '');
+        directTradeToggle.className = 'btn-toggle' + (directTrade ? ' active' : '');
         directTradeToggle.innerHTML = `Trade: <span style="color: ${directTrade ? 'var(--success)' : 'var(--text-muted)'};">${directTrade ? 'ON (0%)' : 'OFF'}</span>`;
 
+        taxDropdownBtn.innerHTML = `Taxes: <span style="color: var(--accent);">${sellTaxPct}% / ${buyTaxPct}%</span> ▾`;
+
         focusToggle.className = 'btn-toggle' + (useFocus ? ' active' : '');
-        focusToggle.innerHTML = `⚡ Focus: <span style="color: ${useFocus ? 'var(--cyan)' : 'var(--text-muted)'};">${useFocus ? 'ON' : 'OFF'}</span>`;
+        focusToggle.innerHTML = `Focus: <span style="color: ${useFocus ? 'var(--success)' : 'var(--text-muted)'};">${useFocus ? 'ON' : 'OFF'}</span>`;
 
-        compoundToggle.className = 'btn-toggle advanced-only' + (compound ? ' active' : '');
-        compoundToggle.innerHTML = `Compounding: <span style="color: ${compound ? 'var(--success)' : 'var(--text-muted)'};">${compound ? 'ON' : 'OFF'}</span>`;
+        journalToggle.className = 'btn-toggle' + (useJournals ? ' active' : '');
+        journalToggle.innerHTML = `Journals: <span style="color: ${useJournals ? 'var(--success)' : 'var(--text-muted)'};">${useJournals ? 'ON' : 'OFF'}</span>`;
 
-        journalToggle.className = 'btn-toggle advanced-only' + (useJournals ? ' active' : '');
-        journalToggle.innerHTML = `Journals: <span style="color: ${useJournals ? 'var(--gold)' : 'var(--text-muted)'};">${useJournals ? 'ON' : 'OFF'}</span>`;
+        const foodEnabled = Boolean(selectedSaladId && selectedSaladId !== 'none');
+        foodTopToggle.className = 'btn-toggle' + (foodEnabled ? ' active' : '');
+        foodTopToggle.innerHTML = `Crafting Food: <span style="color: ${foodEnabled ? 'var(--success)' : 'var(--text-muted)'};">${foodEnabled ? 'ON' : 'OFF'}</span>`;
+        saladOptionsBox.style.display = foodEnabled ? 'block' : 'none';
 
-        document.body.classList.toggle('simple-mode', simpleMode);
-        simpleModeToggle.className = 'btn-toggle' + (simpleMode ? ' active' : '');
-        simpleModeToggle.innerHTML = `Simple Mode: <span style="color: ${simpleMode ? 'var(--success)' : 'var(--text-muted)'};">${simpleMode ? 'ON' : 'OFF'}</span>`;
-
-        qualityPricingToggle.className = 'btn-toggle advanced-only' + (useQualityPricing ? ' active' : '');
-        qualityPricingToggle.innerHTML = `Quality Pricing: <span style="color: ${useQualityPricing ? 'var(--success)' : 'var(--text-muted)'};">${useQualityPricing ? 'ON (EV)' : 'OFF (Single)'}</span>`;
-        singleSellBox.style.display = (!simpleMode && useQualityPricing) ? 'none' : 'block';
-        qualitySellPanel.style.display = (!simpleMode && useQualityPricing) ? 'block' : 'none';
+        qualityPricingToggle.className = 'btn-toggle' + (useQualityPricing ? ' active' : '');
+        qualityPricingToggle.innerHTML = `Quality Pricing: <span style="color: ${useQualityPricing ? 'var(--success)' : 'var(--text-muted)'};">${useQualityPricing ? 'ON' : 'OFF'}</span>`;
+        singleSellBox.style.display = useQualityPricing ? 'none' : 'block';
+        qualitySellPanel.style.display = useQualityPricing ? 'block' : 'none';
 
         hideoutConfigContainer.style.display = selectedCity.id === 'Hideout' ? 'block' : 'none';
         customRRRContainer.style.display = selectedCity.id === 'Custom' ? 'block' : 'none';
 
         hideoutZoneQualitySelect.value = String(hideoutZoneQuality);
         hideoutPowerLevelSelect.value = String(hideoutPowerLevel);
-        const specBonusPct = ((C.HIDEOUT_POWER_SPECIALTY_LPB[hideoutPowerLevel] || 0) * 100).toFixed(2).replace(/\.00$/, '');
         hideoutBiomeToggle.className = 'btn-toggle' + (hideoutBiomeMatch ? ' active' : '');
-        hideoutBiomeToggle.innerHTML = `Biome Specialty Match: <span style="color: ${hideoutBiomeMatch ? 'var(--success)' : 'var(--text-muted)'};">${hideoutBiomeMatch ? `ON (+${specBonusPct}%)` : 'OFF (0%)'}</span>`;
+        hideoutBiomeToggle.innerHTML = `Crafting Bonus: <span style="color: ${hideoutBiomeMatch ? 'var(--success)' : 'var(--text-muted)'};">${hideoutBiomeMatch ? 'ON' : 'OFF'}</span>`;
 
-        const qPct = ((C.HIDEOUT_ZONE_QUALITY_LPB[hideoutZoneQuality] || 0) * 100).toFixed(0);
-        const pPct = ((C.HIDEOUT_POWER_GENERAL_LPB[hideoutPowerLevel] || 0) * 100).toFixed(0);
-        document.getElementById('hideoutLpbSummary').innerText =
-          `Zone +${qPct}% · Power +${pPct}% · Spec +${hideoutBiomeMatch ? specBonusPct : '0'}%`;
+        if (cityTopSelect) {
+          cityTopSelect.value = selectedCity.id;
+          if (cityTopSelect._ddRefresh) cityTopSelect._ddRefresh();
+        }
+        if (hideoutZoneQualitySelect._ddRefresh) hideoutZoneQualitySelect._ddRefresh();
+        if (hideoutPowerLevelSelect._ddRefresh) hideoutPowerLevelSelect._ddRefresh();
 
         dailyBonusSelect.value = String(dailyBonus);
+        if (dailyBonusSelect._ddRefresh) dailyBonusSelect._ddRefresh();
         saladSelect.value = selectedSaladId;
-        foodTopSelect.value = selectedSaladId;
+        if (saladSelect._ddRefresh) saladSelect._ddRefresh();
         const activeSaladUi = C.SALADS.find(sl => sl.id === selectedSaladId) || C.SALADS[0];
         const saladIconEl = document.getElementById('saladIcon');
-        const saladBadgeEl = document.getElementById('saladEffectBadge');
         if (activeSaladUi && activeSaladUi.itemId) {
           saladIconEl.src = C.getRenderUrl(activeSaladUi.itemId, 1, 48);
           saladIconEl.style.display = 'block';
-          saladBadgeEl.innerText = `+${activeSaladUi.bonus} Quality · +${activeSaladUi.speedPct}% Speed`;
-          saladBadgeEl.style.color = 'var(--success)';
         } else {
           saladIconEl.style.display = 'none';
-          saladBadgeEl.innerText = 'No Food (+0 Quality)';
-          saladBadgeEl.style.color = 'var(--text-muted)';
         }
         stationTaxInput.value = stationTax;
 
         populateStationFoodSelect();
-        feedStationToggle.className = 'btn-toggle advanced-only' + (feedStation ? ' active' : '');
-        feedStationToggle.innerHTML = `Feed Station: <span style="color: ${feedStation ? 'var(--gold)' : 'var(--text-muted)'};">${feedStation ? 'ON' : 'OFF'}</span>`;
+        feedStationToggle.className = 'btn-toggle' + (feedStation ? ' active' : '');
+        feedStationToggle.innerHTML = `Feed Station: <span style="color: ${feedStation ? 'var(--success)' : 'var(--text-muted)'};">${feedStation ? 'ON' : 'OFF'}</span>`;
         feedStationControls.style.display = feedStation ? 'block' : 'none';
 
         const activeStationFood = getResolvedStationFood();
-        const isStationFoodFav = activeStationFood.favoriteFor === selectedCategory;
-        const effStationNut = activeStationFood.nutrition * (isStationFoodFav ? 2 : 1);
         stationFoodIcon.src = C.getRenderUrl(activeStationFood.itemId, 1, 48);
-        stationFoodNutBadge.innerText = isStationFoodFav
-          ? `${effStationNut.toLocaleString()} Nut. (★ 2× Fav)`
-          : `${effStationNut.toLocaleString()} Nut.`;
-        stationFoodNutBadge.style.color = isStationFoodFav ? 'var(--gold)' : 'var(--text-muted)';
 
-        quantityInput.value = quantity;
+        if (document.activeElement !== quantityInput) {
+          quantityInput.value = quantity;
+        }
         customRRRInput.value = customRRR;
       }
 
@@ -2102,7 +2359,6 @@
             saladId: selectedSaladId,
             useQualityPricing,
             feedStation,
-            simpleMode,
             stationFoodId: selectedStationFoodId,
             stationTax,
             quantity,
@@ -2155,13 +2411,12 @@
           if (s.orderType === 'sell_order' || s.orderType === 'instant_sell') orderType = s.orderType;
           if (typeof s.directTrade === 'boolean') directTrade = s.directTrade;
           if (typeof s.useFocus === 'boolean') useFocus = s.useFocus;
-          if (typeof s.compound === 'boolean') compound = s.compound;
+          compound = true;
           if (typeof s.useJournals === 'boolean') useJournals = s.useJournals;
           if ([0, 10, 20].includes(Number(s.dailyBonus))) dailyBonus = Number(s.dailyBonus);
           if (s.saladId && C.SALADS.some(sl => sl.id === s.saladId)) selectedSaladId = s.saladId;
           if (typeof s.useQualityPricing === 'boolean') useQualityPricing = s.useQualityPricing;
           if (typeof s.feedStation === 'boolean') feedStation = s.feedStation;
-          if (typeof s.simpleMode === 'boolean') simpleMode = s.simpleMode;
           if (s.stationFoodId && (s.stationFoodId === 'auto' || C.STATION_FOODS.some(f => f.id === s.stationFoodId))) {
             selectedStationFoodId = s.stationFoodId;
           }
@@ -2184,8 +2439,7 @@
           if (typeof s.priceMatrixVisible === 'boolean') {
             mainLayout.classList.add('has-sidebar');
             priceMatrixColumn.style.display = 'flex';
-            priceMatrixSidebar.style.display = s.priceMatrixVisible ? 'block' : 'none';
-            togglePriceMatrixBtn.className = 'btn-toggle' + (s.priceMatrixVisible ? ' active' : '');
+            priceMatrixSidebar.style.display = 'block';
           }
           if (s.prices && typeof s.prices === 'object') {
             Object.entries(s.prices).forEach(([id, entry]) => {
@@ -2383,27 +2637,34 @@
           });
         }
 
-        // 6. Crafting Locations (Including Hideout)
-        cityGroup.innerHTML = '';
+        // 6. Crafting Locations Dropdown (Top Island)
+        cityTopSelect.innerHTML = '';
         C.CRAFTING_CITIES.forEach(c => {
-          const btn = document.createElement('button');
-          btn.type = 'button';
+          const opt = document.createElement('option');
           const isBonus = c.id === selectedItem.bonusCity;
           const isHideout = c.id === 'Hideout';
-          btn.className = 'btn-item' + (c.id === selectedCity.id ? ' active' : '');
-          btn.style.color = isBonus ? 'var(--gold)' : (isHideout ? 'var(--cyan)' : 'var(--text)');
-          let subTag = '';
-          if (isBonus) subTag = '<span class="sub" style="color: var(--success);">★ +15% BONUS</span>';
-          else if (isHideout) subTag = `<span class="sub" style="color: var(--cyan);">Q${hideoutZoneQuality} · Lvl ${hideoutPowerLevel}</span>`;
-          btn.innerHTML = `<div>${c.name}</div>${subTag}`;
-          btn.onclick = () => {
-            selectedCity = c;
-            syncControlsUI();
-            render();
-            renderPriceMatrix();
-          };
-          cityGroup.appendChild(btn);
+          opt.value = c.id;
+          if (isBonus) {
+            opt.textContent = `★ ${c.name} (+15%)`;
+            opt.dataset.color = 'var(--gold)';
+          } else if (isHideout) {
+            opt.textContent = `${c.name}(Q${hideoutZoneQuality}L${hideoutPowerLevel})`;
+            opt.dataset.color = 'var(--cyan)';
+          } else {
+            opt.textContent = c.name;
+          }
+          cityTopSelect.appendChild(opt);
         });
+        cityTopSelect.value = selectedCity.id;
+        if (cityTopSelect._ddRefresh) cityTopSelect._ddRefresh();
+        cityTopSelect.onchange = () => {
+          const found = C.CRAFTING_CITIES.find(c => c.id === cityTopSelect.value);
+          if (!found) return;
+          selectedCity = found;
+          syncControlsUI();
+          render();
+          renderPriceMatrix();
+        };
       }
 
       function getActiveIds() {
@@ -2430,62 +2691,14 @@
         };
       }
 
+      function getStorePrice(itemId, fallback = 0) {
+        if (!itemId) return fallback;
+        const entry = priceStore.get(itemId);
+        return entry ? Math.max(0, Number(entry.price) || 0) : fallback;
+      }
+
       function syncCurrentItemPrices() {
         const ids = getActiveIds();
-
-        if (priceStore.has(ids.primaryId)) {
-          const e = priceStore.get(ids.primaryId);
-          primaryMatPriceInput.value = e.price;
-          const b = document.getElementById('primaryAgeBadge');
-          b.innerText = e.age.text;
-          b.className = 'price-age age-' + e.age.category;
-          b.onclick = () => refreshSingleItemPrice(ids.primaryId, b);
-        }
-
-        if (ids.secondaryId && priceStore.has(ids.secondaryId)) {
-          const e = priceStore.get(ids.secondaryId);
-          secondaryMatPriceInput.value = e.price;
-          const b = document.getElementById('secondaryAgeBadge');
-          b.innerText = e.age.text;
-          b.className = 'price-age age-' + e.age.category;
-          b.onclick = () => refreshSingleItemPrice(ids.secondaryId, b);
-        }
-
-        if (ids.artifactId && priceStore.has(ids.artifactId)) {
-          const e = priceStore.get(ids.artifactId);
-          artifactPriceInput.value = e.price;
-          const b = document.getElementById('artifactAgeBadge');
-          b.innerText = e.age.text;
-          b.className = 'price-age age-' + e.age.category;
-          b.onclick = () => refreshSingleItemPrice(ids.artifactId, b);
-        }
-
-        if (ids.rarePartId && priceStore.has(ids.rarePartId)) {
-          const e = priceStore.get(ids.rarePartId);
-          rarePartPriceInput.value = e.price;
-          const b = document.getElementById('rarePartAgeBadge');
-          b.innerText = e.age.text;
-          b.className = 'price-age age-' + e.age.category;
-          b.onclick = () => refreshSingleItemPrice(ids.rarePartId, b);
-        }
-
-        if (priceStore.has(ids.emptyJournalId)) {
-          const e = priceStore.get(ids.emptyJournalId);
-          emptyJournalPriceInput.value = e.price;
-          const b = document.getElementById('emptyJournalAgeBadge');
-          b.innerText = e.age.text;
-          b.className = 'price-age age-' + e.age.category;
-          b.onclick = () => refreshSingleItemPrice(ids.emptyJournalId, b);
-        }
-
-        if (priceStore.has(ids.fullJournalId)) {
-          const e = priceStore.get(ids.fullJournalId);
-          fullJournalPriceInput.value = e.price;
-          const b = document.getElementById('fullJournalAgeBadge');
-          b.innerText = e.age.text;
-          b.className = 'price-age age-' + e.age.category;
-          b.onclick = () => refreshSingleItemPrice(ids.fullJournalId, b);
-        }
 
         if (priceStore.has(ids.craftedId)) {
           const e = priceStore.get(ids.craftedId);
@@ -2508,25 +2721,6 @@
             qb.onclick = () => refreshSingleItemPrice(ids.craftedId, qb, q);
           }
         });
-
-        const activeSaladObj = C.SALADS.find(sl => sl.id === selectedSaladId);
-        if (activeSaladObj && activeSaladObj.itemId && priceStore.has(activeSaladObj.itemId)) {
-          const se = priceStore.get(activeSaladObj.itemId);
-          saladPriceInput.value = se.price;
-          const sb = document.getElementById('saladAgeBadge');
-          sb.innerText = se.age.text;
-          sb.className = 'price-age age-' + se.age.category;
-          sb.onclick = () => refreshSingleItemPrice(activeSaladObj.itemId, sb);
-        }
-
-        const activeStationFoodObj = getResolvedStationFood();
-        if (activeStationFoodObj && activeStationFoodObj.itemId && priceStore.has(activeStationFoodObj.itemId)) {
-          const sfe = priceStore.get(activeStationFoodObj.itemId);
-          stationFoodPriceInput.value = sfe.price;
-          stationFoodAgeBadge.innerText = sfe.age.text;
-          stationFoodAgeBadge.className = 'price-age age-' + sfe.age.category;
-          stationFoodAgeBadge.onclick = () => refreshSingleItemPrice(activeStationFoodObj.itemId, stationFoodAgeBadge);
-        }
       }
 
       // Top Island & Options Event Handlers
@@ -2535,10 +2729,8 @@
       orderTypeToggle.onclick = () => { if (directTrade) return; orderType = orderType === 'sell_order' ? 'instant_sell' : 'sell_order'; syncControlsUI(); render(); };
       directTradeToggle.onclick = () => { directTrade = !directTrade; syncControlsUI(); render(); };
       focusToggle.onclick = () => { useFocus = !useFocus; syncControlsUI(); render(); };
-      compoundToggle.onclick = () => { compound = !compound; syncControlsUI(); render(); };
       journalToggle.onclick = () => { useJournals = !useJournals; syncControlsUI(); render(); };
       qualityPricingToggle.onclick = () => { useQualityPricing = !useQualityPricing; syncControlsUI(); render(); };
-      simpleModeToggle.onclick = () => { simpleMode = !simpleMode; syncControlsUI(); render(); };
 
       hideoutZoneQualitySelect.onchange = (e) => {
         hideoutZoneQuality = Math.min(Math.max(parseInt(e.target.value) || 6, 1), 6);
@@ -2556,9 +2748,35 @@
         render();
       };
 
+      taxDropdownBtn.onclick = (e) => {
+        e.stopPropagation();
+        closeAllStyledDropdowns(null);
+        taxDropdownMenu.classList.toggle('open');
+      };
+      taxDropdownMenu.onclick = (e) => e.stopPropagation();
+      document.addEventListener('click', () => {
+        taxDropdownMenu.classList.remove('open');
+      });
+
       dailyBonusSelect.onchange = (e) => { dailyBonus = parseInt(e.target.value) || 0; render(); };
-      saladSelect.onchange = (e) => { selectedSaladId = e.target.value || 'none'; syncCurrentItemPrices(); render(); };
-      foodTopSelect.onchange = (e) => { selectedSaladId = e.target.value || 'none'; syncCurrentItemPrices(); render(); };
+      saladSelect.onchange = (e) => {
+        selectedSaladId = e.target.value || 'none';
+        if (selectedSaladId !== 'none') lastSaladId = selectedSaladId;
+        syncControlsUI();
+        syncCurrentItemPrices();
+        render();
+      };
+      foodTopToggle.onclick = () => {
+        if (selectedSaladId && selectedSaladId !== 'none') {
+          lastSaladId = selectedSaladId;
+          selectedSaladId = 'none';
+        } else {
+          selectedSaladId = lastSaladId || 'potato_0';
+        }
+        syncControlsUI();
+        syncCurrentItemPrices();
+        render();
+      };
       stationTaxInput.oninput = (e) => {
         if (parseFloat(e.target.value) < 0) e.target.value = 0;
         stationTax = Math.max(0, parseFloat(e.target.value) || 0);
@@ -2575,64 +2793,40 @@
         syncControlsUI();
         syncCurrentItemPrices();
         render();
+        renderPriceMatrix();
       };
-      stationFoodPriceInput.oninput = (e) => {
+      saladSelectedPriceInput.oninput = (e) => {
+        if (parseFloat(e.target.value) < 0) e.target.value = 0;
+        const priceSaladId = (selectedSaladId && selectedSaladId !== 'none') ? selectedSaladId : (lastSaladId || 'potato_0');
+        const sl = C.SALADS.find(s => s.id === priceSaladId);
+        if (sl && sl.itemId) {
+          setItemPrice(sl.itemId, e.target.value);
+          renderExtraPriceLists();
+          render();
+        }
+      };
+      stationFoodSelectedPriceInput.oninput = (e) => {
         if (parseFloat(e.target.value) < 0) e.target.value = 0;
         const sf = getResolvedStationFood();
-        if (sf && sf.itemId) setItemPrice(sf.itemId, e.target.value);
-        render();
+        if (sf && sf.itemId) {
+          setItemPrice(sf.itemId, e.target.value);
+          renderExtraPriceLists();
+          render();
+        }
       };
       quantityInput.oninput = (e) => {
-        if (parseFloat(e.target.value) < 0) e.target.value = 1;
-        quantity = Math.max(1, parseInt(e.target.value) || 1);
+        if (e.target.value === '') {
+          quantity = 0;
+          render();
+          return;
+        }
+        if (parseFloat(e.target.value) < 0) e.target.value = 0;
+        quantity = Math.max(0, parseInt(e.target.value) || 0);
         render();
       };
       customRRRInput.oninput = (e) => {
         if (parseFloat(e.target.value) < 0) e.target.value = 0;
         customRRR = Math.min(Math.max(0, parseFloat(e.target.value) || 0), 95);
-        render();
-      };
-
-      primaryMatPriceInput.oninput = (e) => {
-        if (parseFloat(e.target.value) < 0) e.target.value = 0;
-        setItemPrice(getActiveIds().primaryId, e.target.value);
-        render();
-        renderPriceMatrix();
-      };
-      secondaryMatPriceInput.oninput = (e) => {
-        if (parseFloat(e.target.value) < 0) e.target.value = 0;
-        const sId = getActiveIds().secondaryId;
-        if (sId) setItemPrice(sId, e.target.value);
-        render();
-        renderPriceMatrix();
-      };
-      artifactPriceInput.oninput = (e) => {
-        if (parseFloat(e.target.value) < 0) e.target.value = 0;
-        const aId = getActiveIds().artifactId;
-        if (aId) setItemPrice(aId, e.target.value);
-        render();
-        renderPriceMatrix();
-      };
-      rarePartPriceInput.oninput = (e) => {
-        if (parseFloat(e.target.value) < 0) e.target.value = 0;
-        const rId = getActiveIds().rarePartId;
-        if (rId) setItemPrice(rId, e.target.value);
-        render();
-      };
-      emptyJournalPriceInput.oninput = (e) => {
-        if (parseFloat(e.target.value) < 0) e.target.value = 0;
-        setItemPrice(getActiveIds().emptyJournalId, e.target.value);
-        render();
-      };
-      fullJournalPriceInput.oninput = (e) => {
-        if (parseFloat(e.target.value) < 0) e.target.value = 0;
-        setItemPrice(getActiveIds().fullJournalId, e.target.value);
-        render();
-      };
-      saladPriceInput.oninput = (e) => {
-        if (parseFloat(e.target.value) < 0) e.target.value = 0;
-        const sl = C.SALADS.find(s => s.id === selectedSaladId);
-        if (sl && sl.itemId) setItemPrice(sl.itemId, e.target.value);
         render();
       };
       outputPriceInput.oninput = (e) => {
@@ -2667,36 +2861,18 @@
         const cs = getCrossSpecForItem(selectedItem);
         const crossSpecFce = C.calculateTreeCrossSpecFCE(itemSpecs, selectedTree.id);
 
-        const fitted = C.fitBatchToCraftingFocus({
-          focusPool,
+        const exactFocus = C.calculateExactCraftingFocusCost({
           item: selectedItem,
           tier: selectedTier,
           enchantment: selectedEnchant,
-          cityId: selectedCity.id,
-          dailyBonusPercent: dailyBonus,
-          customRRR: selectedCity.id === 'Custom' ? customRRR : null,
-          hideoutZoneQuality,
-          hideoutPowerLevel,
-          hideoutBiomeMatch,
-          compound,
           mastery: m,
           spec: sp,
           crossSpec: cs,
           crossSpecFce,
         });
-
-        quantity = Math.max(1, fitted);
+        quantity = exactFocus > 0 ? Math.max(1, Math.floor(focusPool / exactFocus)) : 10;
         syncControlsUI();
         render();
-      };
-
-      togglePriceMatrixBtn.onclick = () => {
-        const isOpen = priceMatrixSidebar.style.display === 'none';
-        mainLayout.classList.add('has-sidebar');
-        priceMatrixColumn.style.display = 'flex';
-        priceMatrixSidebar.style.display = isOpen ? 'block' : 'none';
-        togglePriceMatrixBtn.className = 'btn-toggle' + (isOpen ? ' active' : '');
-        saveSession();
       };
 
       function loadSavedCraftsList() {
@@ -2716,6 +2892,7 @@
 
       saveCraftBtn.onclick = () => {
         const effEnch = selectedItem.supportsEnchant === false ? 0 : selectedEnchant;
+        const ids = getActiveIds();
         const m = treeMasteries[selectedTree.id] ?? 100;
         const sp = itemSpecs[selectedItem.id] ?? 100;
         const cs = getCrossSpecForItem(selectedItem);
@@ -2746,7 +2923,8 @@
           orderType,
           directTrade,
           useFocus,
-          compound,
+          compound: true,
+          useExactTargetCrafts: true,
           useJournals,
           quantity,
           stationTax,
@@ -2760,14 +2938,14 @@
           crossSpecFce,
           crossSpecQualityBonus,
           prices: {
-            primaryMatPrice: Math.max(0, Number(primaryMatPriceInput.value) || 0),
-            secondaryMatPrice: sMat ? Math.max(0, Number(secondaryMatPriceInput.value) || 0) : 0,
-            artifactPrice: hasArt ? Math.max(0, Number(artifactPriceInput.value) || 0) : 0,
-            rarePartPrice: selectedItem.rarePartCode ? Math.max(0, Number(rarePartPriceInput.value) || 0) : 0,
-            emptyJournalPrice: Math.max(0, Number(emptyJournalPriceInput.value) || 0),
-            fullJournalPrice: Math.max(0, Number(fullJournalPriceInput.value) || 0),
-            saladPrice: hasFood ? Math.max(0, Number(saladPriceInput.value) || 0) : 0,
-            stationFoodPrice: Math.max(0, Number(stationFoodPriceInput.value) || 0),
+            primaryMatPrice: getStorePrice(ids.primaryId, 0),
+            secondaryMatPrice: sMat ? getStorePrice(ids.secondaryId, 0) : 0,
+            artifactPrice: hasArt ? getStorePrice(ids.artifactId, 0) : 0,
+            rarePartPrice: selectedItem.rarePartCode ? getStorePrice(ids.rarePartId, 0) : 0,
+            emptyJournalPrice: getStorePrice(ids.emptyJournalId, 0),
+            fullJournalPrice: getStorePrice(ids.fullJournalId, 0),
+            saladPrice: hasFood ? getStorePrice(activeSalad.itemId, 0) : 0,
+            stationFoodPrice: getStorePrice(getResolvedStationFood().itemId, 0),
             outputPrice: Math.max(0, Number(outputPriceInput.value) || 0),
             qualityPrices: {
               1: Math.max(0, Number(qPriceInputs[1].value) || 0),
@@ -2999,154 +3177,230 @@
         }
       };
 
-      // Item Prices Side Window
+      function fmtNum(val, maxDec = 1) {
+        const num = Number(val);
+        if (!Number.isFinite(num)) return '0';
+        return num.toLocaleString('en-US', {
+          minimumFractionDigits: 0,
+          maximumFractionDigits: maxDec,
+        });
+      }
+
+      // Item Prices Side Window (Horizontal groups per item type)
       function renderPriceMatrix() {
+        if (!priceMatrixGroups) return;
         const effEnch = selectedItem.supportsEnchant === false ? 0 : selectedEnchant;
         const pMatName = C.MATERIALS[selectedItem.primaryMat].name;
         const sMatName = selectedItem.secondaryMat ? C.MATERIALS[selectedItem.secondaryMat].name : null;
         const hasArt = Boolean(selectedItem.artifactCode);
 
-        document.getElementById('sideResourceName').innerText =
-          `${selectedItem.name} (T4–T8 .${effEnch} · ${selectedCity.name} · EU)`;
+        priceMatrixGroups.innerHTML = '';
 
-        document.getElementById('matrixCol1Header').innerText = pMatName;
-        const col2Header = document.getElementById('matrixCol2Header');
-        if (sMatName) {
-          col2Header.style.display = 'table-cell';
-          col2Header.innerText = sMatName;
-        } else {
-          col2Header.style.display = 'none';
+        function renderGroup(title, colorVar, entries) {
+          const block = document.createElement('div');
+          block.className = 'matrix-group-block';
+          const hdr = document.createElement('div');
+          hdr.className = 'section-label';
+          hdr.style.color = colorVar;
+          hdr.style.margin = '0';
+          hdr.textContent = title;
+          block.appendChild(hdr);
+
+          const grid = document.createElement('div');
+          grid.className = 'matrix-group-grid';
+          entries.forEach(({ t, itemId, label, inputColor, noEnchant }) => {
+            const data = priceStore.get(itemId) || { price: 0, age: { text: '-', category: 'stale' } };
+            const tile = document.createElement('div');
+            tile.className = 'matrix-tile' + (t === selectedTier ? ' is-selected' : '');
+            const tierHtml = noEnchant
+              ? `<span class="tier-color-${t}">T${t}</span>`
+              : formatTierEnchHtml(t, effEnch);
+            const tierTitle = noEnchant ? `Click to select T${t}` : `Click to select T${t}.${effEnch}`;
+            tile.innerHTML = `
+              <div class="matrix-tile-top" title="${tierTitle}">
+                <img class="matrix-icon" src="${C.getRenderUrl(itemId, 1, 48)}" alt="${label}" style="${inputColor ? `border-color: ${inputColor};` : ''}">
+                <span class="matrix-tier-cell">${tierHtml}</span>
+              </div>
+              <input type="number" min="0" class="price-matrix-input" value="${data.price}" style="${inputColor ? `color: ${inputColor};` : ''}">
+            `;
+            const inp = tile.querySelector('input');
+            bindNonNegativeInput(inp, 0);
+            inp.oninput = (e) => {
+              if (parseFloat(e.target.value) < 0) e.target.value = 0;
+              setItemPrice(itemId, e.target.value);
+              syncCurrentItemPrices();
+              render();
+            };
+            tile.querySelector('.matrix-tile-top').onclick = () => {
+              selectedTier = t;
+              syncCurrentItemPrices();
+              render();
+              renderPriceMatrix();
+            };
+            grid.appendChild(tile);
+          });
+          block.appendChild(grid);
+          priceMatrixGroups.appendChild(block);
         }
 
-        const colArtHeader = document.getElementById('matrixColArtHeader');
-        colArtHeader.style.display = hasArt ? 'table-cell' : 'none';
-        document.getElementById('matrixCol3Header').innerText = 'Crafted';
+        const tiers = [4, 5, 6, 7, 8];
+        renderGroup(pMatName, 'var(--text)', tiers.map(t => ({
+          t,
+          itemId: C.getMaterialItemId(selectedItem.primaryMat, t, effEnch),
+          label: pMatName,
+          inputColor: '',
+        })));
+        if (sMatName) {
+          renderGroup(sMatName, 'var(--text)', tiers.map(t => ({
+            t,
+            itemId: C.getMaterialItemId(selectedItem.secondaryMat, t, effEnch),
+            label: sMatName,
+            inputColor: '',
+          })));
+        }
+        renderGroup(selectedItem.name, 'var(--success)', tiers.map(t => ({
+          t,
+          itemId: C.getCraftedItemId(selectedItem, t, effEnch),
+          label: selectedItem.name,
+          inputColor: 'var(--success)',
+        })));
+        if (hasArt) {
+          renderGroup(selectedItem.artifactName || 'Artifact', 'var(--purple)', tiers.map(t => ({
+            t,
+            itemId: C.getArtifactItemId(selectedItem, t),
+            label: selectedItem.artifactName || 'Artifact',
+            inputColor: 'var(--purple)',
+            noEnchant: true,
+          })));
+        }
 
-        priceMatrixBody.innerHTML = '';
+        renderExtraPriceLists();
+      }
 
-        for (let t = 4; t <= 8; t++) {
-          const pId = C.getMaterialItemId(selectedItem.primaryMat, t, effEnch);
-          const sId = selectedItem.secondaryMat ? C.getMaterialItemId(selectedItem.secondaryMat, t, effEnch) : null;
-          const artId = hasArt ? C.getArtifactItemId(selectedItem, t) : null;
-          const outId = C.getCraftedItemId(selectedItem, t, effEnch);
+      function renderExtraPriceLists() {
+        if (!journalsPriceList || !craftingFoodPriceList || !stationFoodPriceList) return;
+        if (rarePartPriceList) rarePartPriceList.innerHTML = '';
+        journalsPriceList.innerHTML = '';
+        craftingFoodPriceList.innerHTML = '';
+        stationFoodPriceList.innerHTML = '';
 
-          const pData = priceStore.get(pId) || { price: 0, age: { text: '-', category: 'stale' } };
-          const sData = sId ? (priceStore.get(sId) || { price: 0, age: { text: '-', category: 'stale' } }) : null;
-          const artData = artId ? (priceStore.get(artId) || { price: 0, age: { text: '-', category: 'stale' } }) : null;
-          const outData = priceStore.get(outId) || { price: 0, age: { text: '-', category: 'stale' } };
+        const ids = getActiveIds();
+        const activeStationFoodObj = getResolvedStationFood();
+        const activeSaladObj = C.SALADS.find(sl => sl.id === selectedSaladId);
 
-          const isSelected = t === selectedTier;
+        function bindPriceInput(inp, itemId) {
+          bindNonNegativeInput(inp, 0);
+          inp.oninput = (e) => {
+            if (parseFloat(e.target.value) < 0) e.target.value = 0;
+            setItemPrice(itemId, e.target.value);
+            render();
+          };
+        }
+
+        // Rare Part (e.g. Shapeshifter Animal Remains) inside Item Prices when applicable
+        if (rarePartPriceList && ids.rarePartId && ids.rarePartSpec) {
+          const rpTbl = document.createElement('table');
+          rpTbl.className = 'price-matrix-table';
           const tr = document.createElement('tr');
-          if (isSelected) tr.style.background = 'var(--accent-active-bg)';
-
-          const sCellHtml = sId
-            ? `<td>
-                <div class="matrix-cell">
-                  <img class="matrix-icon" src="${C.getRenderUrl(sId, 1, 48)}" alt="${sMatName}">
-                  <div class="matrix-input-col">
-                    <input type="number" min="0" class="price-matrix-input mat2-input" value="${sData.price}">
-                    <button type="button" class="price-age age-${sData.age.category} mat2-age" title="Click to refresh price from Europe AODP">${sData.age.text}</button>
-                  </div>
-                </div>
-              </td>`
-            : `<td style="display: none;"></td>`;
-
-          const artCellHtml = artId
-            ? `<td>
-                <div class="matrix-cell">
-                  <img class="matrix-icon" src="${C.getRenderUrl(artId, 1, 48)}" alt="${selectedItem.artifactName}" style="border-color: var(--purple);">
-                  <div class="matrix-input-col">
-                    <input type="number" min="0" class="price-matrix-input art-input" value="${artData.price}" style="color: var(--purple);">
-                    <button type="button" class="price-age age-${artData.age.category} art-age" title="Click to refresh price from Europe AODP">${artData.age.text}</button>
-                  </div>
-                </div>
-              </td>`
-            : `<td style="display: none;"></td>`;
-
+          const rpPrice = getStorePrice(ids.rarePartId, 0);
           tr.innerHTML = `
-            <td class="matrix-tier-cell" title="Click to select T${t}.${effEnch}">
-              ${formatTierEnchHtml(t, effEnch)}
-            </td>
-            <td>
+            <td style="font-size: 11px; color: var(--cyan);">${ids.rarePartSpec.name}</td>
+            <td style="width: 120px;">
               <div class="matrix-cell">
-                <img class="matrix-icon" src="${C.getRenderUrl(pId, 1, 48)}" alt="${pMatName}">
-                <div class="matrix-input-col">
-                  <input type="number" min="0" class="price-matrix-input mat1-input" value="${pData.price}">
-                  <button type="button" class="price-age age-${pData.age.category} mat1-age" title="Click to refresh price from Europe AODP">${pData.age.text}</button>
-                </div>
-              </div>
-            </td>
-            ${sCellHtml}
-            ${artCellHtml}
-            <td>
-              <div class="matrix-cell">
-                <img class="matrix-icon" src="${C.getRenderUrl(outId, 1, 48)}" alt="${selectedItem.name}">
-                <div class="matrix-input-col">
-                  <input type="number" min="0" class="price-matrix-input out-input" value="${outData.price}" style="color: var(--success);">
-                  <button type="button" class="price-age age-${outData.age.category} out-age" title="Click to refresh price from Europe AODP">${outData.age.text}</button>
-                </div>
+                <img class="matrix-icon" src="${C.getRenderUrl(ids.rarePartId, 1, 48)}" alt="${ids.rarePartSpec.name}" style="border-color: var(--cyan);">
+                <input type="number" min="0" class="price-matrix-input rp-inp" value="${rpPrice}" style="color: var(--cyan);">
               </div>
             </td>
           `;
-
-          const mat1Input = tr.querySelector('.mat1-input');
-          const outInput = tr.querySelector('.out-input');
-          bindNonNegativeInput(mat1Input, 0);
-          bindNonNegativeInput(outInput, 0);
-
-          mat1Input.onchange = (e) => {
-            if (parseFloat(e.target.value) < 0) e.target.value = 0;
-            setItemPrice(pId, e.target.value);
-            syncCurrentItemPrices();
-            render();
-          };
-          outInput.onchange = (e) => {
-            if (parseFloat(e.target.value) < 0) e.target.value = 0;
-            setItemPrice(outId, e.target.value);
-            syncCurrentItemPrices();
-            render();
-          };
-
-          const mat1Age = tr.querySelector('.mat1-age');
-          const outAge = tr.querySelector('.out-age');
-          mat1Age.onclick = () => refreshSingleItemPrice(pId, mat1Age);
-          outAge.onclick = () => refreshSingleItemPrice(outId, outAge);
-
-          if (sId) {
-            const mat2Input = tr.querySelector('.mat2-input');
-            const mat2Age = tr.querySelector('.mat2-age');
-            bindNonNegativeInput(mat2Input, 0);
-            mat2Input.onchange = (e) => {
-              if (parseFloat(e.target.value) < 0) e.target.value = 0;
-              setItemPrice(sId, e.target.value);
-              syncCurrentItemPrices();
-              render();
-            };
-            mat2Age.onclick = () => refreshSingleItemPrice(sId, mat2Age);
-          }
-
-          if (artId) {
-            const artInput = tr.querySelector('.art-input');
-            const artAge = tr.querySelector('.art-age');
-            bindNonNegativeInput(artInput, 0);
-            artInput.onchange = (e) => {
-              if (parseFloat(e.target.value) < 0) e.target.value = 0;
-              setItemPrice(artId, e.target.value);
-              syncCurrentItemPrices();
-              render();
-            };
-            artAge.onclick = () => refreshSingleItemPrice(artId, artAge);
-          }
-
-          tr.querySelector('.matrix-tier-cell').onclick = () => {
-            selectedTier = t;
-            syncCurrentItemPrices();
-            render();
-            renderPriceMatrix();
-          };
-
-          priceMatrixBody.appendChild(tr);
+          bindPriceInput(tr.querySelector('.rp-inp'), ids.rarePartId);
+          rpTbl.appendChild(tr);
+          rarePartPriceList.appendChild(rpTbl);
         }
+
+        // Journals (T4–T8 Empty & Full for active station)
+        const jTbl = document.createElement('table');
+        jTbl.className = 'price-matrix-table';
+        jTbl.innerHTML = `<thead><tr><th style="width: 44px;">Tier</th><th>Empty</th><th style="color: var(--gold);">Full</th></tr></thead>`;
+        const jBody = document.createElement('tbody');
+        for (let t = 4; t <= 8; t++) {
+          const jIds = C.getJournalItemIds(selectedCategory, t);
+          const tr = document.createElement('tr');
+          if (t === selectedTier) tr.style.background = 'var(--accent-active-bg)';
+          const ePrice = getStorePrice(jIds.emptyId, 0);
+          const fPrice = getStorePrice(jIds.fullId, 0);
+          tr.innerHTML = `
+            <td class="matrix-tier-cell">${formatTierEnchHtml(t, 0)}</td>
+            <td>
+              <div class="matrix-cell">
+                <img class="matrix-icon" src="${C.getRenderUrl(jIds.emptyId, 1, 48)}" alt="Empty ${jIds.journalName}">
+                <input type="number" min="0" class="price-matrix-input je-inp" value="${ePrice}">
+              </div>
+            </td>
+            <td>
+              <div class="matrix-cell">
+                <img class="matrix-icon" src="${C.getRenderUrl(jIds.fullId, 1, 48)}" alt="Full ${jIds.journalName}" style="border-color: var(--gold);">
+                <input type="number" min="0" class="price-matrix-input jf-inp" value="${fPrice}" style="color: var(--gold);">
+              </div>
+            </td>
+          `;
+          bindPriceInput(tr.querySelector('.je-inp'), jIds.emptyId);
+          bindPriceInput(tr.querySelector('.jf-inp'), jIds.fullId);
+          jBody.appendChild(tr);
+        }
+        jTbl.appendChild(jBody);
+        journalsPriceList.appendChild(jTbl);
+
+        // Crafting Foods (Potato & Kraken Salads)
+        const cfTbl = document.createElement('table');
+        cfTbl.className = 'price-matrix-table';
+        const cfBody = document.createElement('tbody');
+        C.SALADS.filter(sl => Boolean(sl.itemId)).forEach(sl => {
+          const tr = document.createElement('tr');
+          if (activeSaladObj && activeSaladObj.id === sl.id) tr.style.background = 'var(--accent-active-bg)';
+          const p = getStorePrice(sl.itemId, sl.defaultPrice || 0);
+          const shortName = sl.name.split(' (')[0];
+          tr.innerHTML = `
+            <td style="text-align: left; font-size: 11px; padding-left: 2px;">
+              <div style="display: flex; align-items: center; gap: 6px; min-width: 0;">
+                <img class="matrix-icon" src="${C.getRenderUrl(sl.itemId, 1, 48)}" alt="${shortName}" style="border-color: var(--success); flex-shrink: 0;">
+                <span style="color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${shortName}</span>
+              </div>
+            </td>
+            <td style="width: 110px;">
+              <input type="number" min="0" class="price-matrix-input cf-inp" value="${p}" style="color: var(--success);">
+            </td>
+          `;
+          bindPriceInput(tr.querySelector('.cf-inp'), sl.itemId);
+          cfBody.appendChild(tr);
+        });
+        cfTbl.appendChild(cfBody);
+        craftingFoodPriceList.appendChild(cfTbl);
+
+        // Station Foods (Favorites)
+        const sfTbl = document.createElement('table');
+        sfTbl.className = 'price-matrix-table';
+        const sfBody = document.createElement('tbody');
+        C.STATION_FOODS.forEach(sf => {
+          const tr = document.createElement('tr');
+          if (activeStationFoodObj && activeStationFoodObj.id === sf.id) tr.style.background = 'var(--accent-active-bg)';
+          const p = getStorePrice(sf.itemId, sf.defaultPrice || 0);
+          const isFav = sf.favoriteFor === selectedCategory;
+          tr.innerHTML = `
+            <td style="text-align: left; font-size: 11px; padding-left: 2px;">
+              <div style="display: flex; align-items: center; gap: 6px; min-width: 0;">
+                <img class="matrix-icon" src="${C.getRenderUrl(sf.itemId, 1, 48)}" alt="${sf.name}" style="border-color: var(--gold); flex-shrink: 0;">
+                <span style="color: ${isFav ? 'var(--gold)' : 'var(--text)'}; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${isFav ? '★ ' : ''}${sf.name}</span>
+              </div>
+            </td>
+            <td style="width: 110px;">
+              <input type="number" min="0" class="price-matrix-input sf-inp" value="${p}" style="color: var(--gold);">
+            </td>
+          `;
+          bindPriceInput(tr.querySelector('.sf-inp'), sf.itemId);
+          sfBody.appendChild(tr);
+        });
+        sfTbl.appendChild(sfBody);
+        stationFoodPriceList.appendChild(sfTbl);
       }
 
       function render() {
@@ -3167,25 +3421,26 @@
         const crossSpecQualityBonus = C.calculateTreeQualityCrossSpecBonus(itemSpecs, selectedTree.id);
         const activeSalad = C.SALADS.find(sl => sl.id === selectedSaladId) || C.SALADS[0];
         document.getElementById('specSummaryBadge').innerText = `${m}/${sp}`;
-        document.getElementById('quickMasteryVal').innerText = m;
-        document.getElementById('quickSpecItemLabel').innerText = selectedItem.name;
-        document.getElementById('quickSpecVal').innerText = sp;
-        document.getElementById('quickCrossVal').innerText = cs;
 
         const marketFeeRate = directTrade ? 0.0 : C.getMarketFeeRate({ hasPremium, orderType, directTrade });
         const buyFeeRate = C.getBuyFeeRate({ buyOrderType });
-        appliedFeeText.innerText = `Sell ${(marketFeeRate * 100).toFixed(1)}% · Buy ${(buyFeeRate * 100).toFixed(1)}%`;
 
-        const curPrimaryPrice = Number(primaryMatPriceInput.value) || 0;
-        const curSecondaryPrice = sMat ? (Number(secondaryMatPriceInput.value) || 0) : 0;
-        const curArtifactPrice = hasArt ? (Number(artifactPriceInput.value) || 0) : 0;
+        const curPrimaryPrice = getStorePrice(ids.primaryId, 0);
+        const curSecondaryPrice = sMat ? getStorePrice(ids.secondaryId, 0) : 0;
+        const curArtifactPrice = hasArt ? getStorePrice(ids.artifactId, 0) : 0;
         const hasRarePart = Boolean(ids.rarePartSpec);
-        const curRarePartPrice = hasRarePart ? (Number(rarePartPriceInput.value) || 0) : 0;
-        const curEmptyJournalPrice = Number(emptyJournalPriceInput.value) || 0;
-        const curFullJournalPrice = Number(fullJournalPriceInput.value) || 0;
+        const curRarePartPrice = hasRarePart ? getStorePrice(ids.rarePartId, 0) : 0;
+        const curEmptyJournalPrice = getStorePrice(ids.emptyJournalId, 0);
+        const curFullJournalPrice = getStorePrice(ids.fullJournalId, 0);
         const hasFood = Boolean(activeSalad && activeSalad.itemId);
-        const curSaladPrice = hasFood ? (Number(saladPriceInput.value) || 0) : 0;
-        const curStationFoodPrice = Number(stationFoodPriceInput.value) || 0;
+        const curSaladPrice = hasFood ? getStorePrice(activeSalad.itemId, 0) : 0;
+        const curStationFoodPrice = getStorePrice(getResolvedStationFood().itemId, 0);
+        if (saladSelectedPriceInput && document.activeElement !== saladSelectedPriceInput) {
+          saladSelectedPriceInput.value = curSaladPrice;
+        }
+        if (stationFoodSelectedPriceInput && document.activeElement !== stationFoodSelectedPriceInput) {
+          stationFoodSelectedPriceInput.value = curStationFoodPrice;
+        }
         const curOutputPrice = Number(outputPriceInput.value) || 0;
         const curQualityPrices = {
           1: Number(qPriceInputs[1].value) || 0,
@@ -3206,7 +3461,8 @@
           hideoutZoneQuality,
           hideoutPowerLevel,
           hideoutBiomeMatch,
-          compound,
+          compound: true,
+          useExactTargetCrafts: true,
           useJournals,
           quantity,
           mastery: m,
@@ -3235,49 +3491,81 @@
           buyFeeRate,
         });
 
-        // Card 1 Recipe Callout (Centered stacked icons with overlaid quantities)
+        // Card 1 Recipe Callout (Centered total materials, journals, station food & items crafted)
+        const sfm = sim.stationFoodMetrics;
         document.getElementById('primaryMatIcon').src = C.getRenderUrl(ids.primaryId, 1, 64);
-        document.getElementById('primaryMatQtyBadge').innerText = `${selectedItem.primaryQty}x`;
+        document.getElementById('primaryMatQtyBadge').innerText = `${sim.primaryBought.toLocaleString()}x`;
 
-        const secPlus = document.getElementById('secondaryPlus');
         const secStack = document.getElementById('secondaryMatStack');
         const secIcon = document.getElementById('secondaryMatIcon');
         if (sMat) {
-          secPlus.style.display = 'inline';
           secStack.style.display = 'inline-flex';
           secIcon.src = C.getRenderUrl(ids.secondaryId, 1, 64);
-          document.getElementById('secondaryMatQtyBadge').innerText = `${selectedItem.secondaryQty}x`;
+          document.getElementById('secondaryMatQtyBadge').innerText = `${sim.secondaryBought.toLocaleString()}x`;
         } else {
-          secPlus.style.display = 'none';
           secStack.style.display = 'none';
         }
 
-        const artPlus = document.getElementById('artifactPlus');
         const artStack = document.getElementById('artifactStack');
         const artIcon = document.getElementById('artifactRecipeIcon');
         if (hasArt && ids.artifactId) {
-          artPlus.style.display = 'inline';
           artStack.style.display = 'inline-flex';
           artIcon.src = C.getRenderUrl(ids.artifactId, 1, 64);
+          document.getElementById('artifactQtyBadge').innerText = `${sim.artifactsBought.toLocaleString()}x`;
         } else {
-          artPlus.style.display = 'none';
           artStack.style.display = 'none';
         }
 
-        const rpPlus = document.getElementById('rarePartPlus');
         const rpStack = document.getElementById('rarePartStack');
         const rpIcon = document.getElementById('rarePartRecipeIcon');
         if (hasRarePart && ids.rarePartId) {
-          rpPlus.style.display = 'inline';
           rpStack.style.display = 'inline-flex';
           rpIcon.src = C.getRenderUrl(ids.rarePartId, 1, 64);
-          document.getElementById('rarePartQtyBadge').innerText = `${ids.rarePartSpec.qty}x`;
+          document.getElementById('rarePartQtyBadge').innerText = `${sim.rarePartsBought.toLocaleString()}x`;
         } else {
-          rpPlus.style.display = 'none';
           rpStack.style.display = 'none';
         }
 
+        const jStack = document.getElementById('journalStack');
+        const jIcon = document.getElementById('journalRecipeIcon');
+        if (useJournals && sim.journalsFilled > 0) {
+          jStack.style.display = 'inline-flex';
+          jIcon.src = C.getRenderUrl(ids.emptyJournalId, 1, 64);
+          document.getElementById('journalQtyBadge').innerText = `${Math.ceil(sim.journalsFilled).toLocaleString()}x`;
+        } else {
+          jStack.style.display = 'none';
+        }
+
+        const sfStack = document.getElementById('stationFoodStack');
+        const sfIcon = document.getElementById('stationFoodRecipeIcon');
+        if (feedStation && sfm && sfm.food && sfm.foodNeeded > 0) {
+          sfStack.style.display = 'inline-flex';
+          sfIcon.src = C.getRenderUrl(sfm.food.itemId, 1, 64);
+          document.getElementById('stationFoodQtyBadge').innerText = `${sfm.foodNeeded.toLocaleString()}x`;
+        } else {
+          sfStack.style.display = 'none';
+        }
+
         document.getElementById('craftedIcon').src = C.getRenderUrl(ids.craftedId, 1, 64);
+        document.getElementById('craftedQtyBadge').innerText = `${sim.totalCrafts.toLocaleString()}x`;
+
+        const loPStack = document.getElementById('leftoverPrimaryStack');
+        if (sim.primaryLeftover > 0) {
+          loPStack.style.display = 'inline-flex';
+          document.getElementById('leftoverPrimaryIcon').src = C.getRenderUrl(ids.primaryId, 1, 64);
+          document.getElementById('leftoverPrimaryQtyBadge').innerText = `${sim.primaryLeftover.toLocaleString()}x`;
+        } else {
+          loPStack.style.display = 'none';
+        }
+
+        const loSStack = document.getElementById('leftoverSecondaryStack');
+        if (sMat && sim.secondaryLeftover > 0) {
+          loSStack.style.display = 'inline-flex';
+          document.getElementById('leftoverSecondaryIcon').src = C.getRenderUrl(ids.secondaryId, 1, 64);
+          document.getElementById('leftoverSecondaryQtyBadge').innerText = `${sim.secondaryLeftover.toLocaleString()}x`;
+        } else {
+          loSStack.style.display = 'none';
+        }
 
         const teHtml = formatTierEnchHtml(selectedTier, effEnch);
         const jMetrics = C.calculateJournalMetrics({
@@ -3286,130 +3574,80 @@
           enchantment: effEnch,
         });
 
-        // Card 2 Badges
-        const sfm = sim.stationFoodMetrics;
+        // Card 2 Badges & Dynamic Left-Stripe Colors
         document.getElementById('rrrBadge').innerText = `${sim.rrr.percentage.toFixed(1)}%`;
-        document.getElementById('feePerCraftBadge').innerText = `${Math.round(sim.stationFeePerCraft).toLocaleString()} s/craft`;
-        if (feedStation && sfm && sfm.effectiveNutritionPerFood > 0) {
-          const eqPer100 = (curStationFoodPrice / sfm.effectiveNutritionPerFood) * 100;
-          stationFeedEqBadge.innerText = `≈ ${Math.round(eqPer100).toLocaleString()} s / 100 Nut.`;
-          stationFeedEqBadge.style.color = 'var(--gold)';
-        } else {
-          stationFeedEqBadge.innerText = 'Pay silver plot fee';
-          stationFeedEqBadge.style.color = 'var(--text-muted)';
-        }
-        document.getElementById('focusCostVal').innerText = `${sim.focusPerCraft.toLocaleString()} FP`;
 
-        // Card 3 Input Boxes & Labels
-        document.getElementById('primaryMatPriceLabel').innerHTML = `${teHtml} ${pMat.name} Buy`;
-        const secBox = document.getElementById('secondaryMatBox');
-        if (sMat) {
-          secBox.style.display = 'block';
-          document.getElementById('secondaryMatPriceLabel').innerHTML = `${teHtml} ${sMat.name} Buy`;
-        } else {
-          secBox.style.display = 'none';
-        }
+        const dailyBonusBox = document.getElementById('dailyBonusBox');
+        const dailyBonusLabel = document.getElementById('dailyBonusLabel');
+        const dailyColor = dailyBonus >= 20 ? '#22c55e' : (dailyBonus >= 10 ? '#86efac' : '#71717a');
+        if (dailyBonusBox) dailyBonusBox.style.borderLeftColor = dailyColor;
+        if (dailyBonusLabel) dailyBonusLabel.style.color = dailyBonus > 0 ? dailyColor : 'var(--text-muted)';
 
-        const artBox = document.getElementById('artifactPriceBox');
-        if (hasArt) {
-          artBox.style.display = 'block';
-          document.getElementById('artifactPriceLabel').innerHTML =
-            `<span class="tier-color-${selectedTier}">T${selectedTier}</span> ${selectedItem.artifactName} (0% RRR)`;
-        } else {
-          artBox.style.display = 'none';
-        }
-
-        const rpBox = document.getElementById('rarePartPriceBox');
-        if (hasRarePart) {
-          rpBox.style.display = 'block';
-          document.getElementById('rarePartPriceLabel').innerHTML =
-            `${ids.rarePartSpec.qty}× ${ids.rarePartSpec.name} (0% RRR)`;
-        } else {
-          rpBox.style.display = 'none';
-        }
-
-        const emptyJBox = document.getElementById('emptyJournalBox');
-        const fullJBox = document.getElementById('fullJournalBox');
-        if (useJournals) {
-          emptyJBox.style.display = 'block';
-          fullJBox.style.display = 'block';
-          document.getElementById('emptyJournalPriceLabel').innerText = `Empty ${ids.journalName}`;
-          document.getElementById('fullJournalPriceLabel').innerText = `Full ${ids.journalName}`;
-        } else {
-          emptyJBox.style.display = 'none';
-          fullJBox.style.display = 'none';
-        }
-
-        const saladBox = document.getElementById('saladPriceBox');
-        if (hasFood) {
-          saladBox.style.display = 'block';
-          document.getElementById('saladPriceLabel').innerText = `${activeSalad.name.split(' (')[0]} Cost`;
-        } else {
-          saladBox.style.display = 'none';
-        }
+        const stationFeeLabel = document.getElementById('stationFeeLabel');
+        const feeRatio = Math.min(Math.max(stationTax, 0), 1000) / 1000;
+        const feeHue = feeRatio <= 0.5
+          ? 142 - (142 - 48) * (feeRatio / 0.5)
+          : 48 - 48 * ((feeRatio - 0.5) / 0.5);
+        const feeColor = `hsl(${Math.round(feeHue)}, 82%, 52%)`;
+        if (stationTaxBox) stationTaxBox.style.borderLeftColor = feeColor;
+        if (stationFeeLabel) stationFeeLabel.style.color = feeColor;
 
         document.getElementById('outputPriceLabel').innerHTML = `${teHtml} ${selectedItem.name} Sell`;
 
         if (useQualityPricing) {
           document.getElementById('weightedAvgSellBadge').innerText =
-            `Expected Avg Sell: ${Math.round(sim.expectedUnitSellPrice).toLocaleString()} s/item`;
+            `Avg: ${fmtNum(Math.round(sim.expectedUnitSellPrice), 0)} s/item`;
         }
 
-        const artSummary = hasArt ? ` · ${sim.artifactsBought} Artifacts` : '';
-        const jSummary = useJournals ? ` · ${sim.journalsFilled.toFixed(2)} Journals` : '';
-        const foodSummary = sim.saladsConsumed > 0 ? ` · ${sim.saladsConsumed}x Food (${Math.round(sim.totalCraftSeconds)}s)` : '';
-        document.getElementById('totalActionsPreview').innerText =
-          `${sim.totalCrafts.toLocaleString()} items (${sim.totalFocusCost.toLocaleString()} FP${artSummary}${jSummary}${foodSummary})`;
-
-        // KPIs
-        const isProf = sim.netProfit > 0;
+        // KPIs (clean whole numbers, no decimals)
+        const isProf = sim.netProfit >= 0;
         const netProfitVal = document.getElementById('netProfitVal');
-        netProfitVal.innerText = `${isProf ? '+' : ''}${Math.round(sim.netProfit).toLocaleString()} Silver`;
+        netProfitVal.innerText = `${sim.netProfit > 0 ? '+' : ''}${fmtNum(Math.round(sim.netProfit), 0)} Silver`;
         netProfitVal.className = 'kpi-val ' + (isProf ? 'text-pos' : 'text-neg');
-        document.getElementById('profitMarginSub').innerText =
-          `${sim.profitMargin.toFixed(1)}% ROI · ${Math.round(sim.profitPerCraft).toLocaleString()} / craft`;
+        const kpiProfitCard = document.getElementById('kpiProfitCard');
+        const kpiProfitLabel = document.getElementById('kpiProfitLabel');
+        const profitColor = isProf ? 'var(--success)' : 'var(--danger)';
+        if (kpiProfitCard) kpiProfitCard.style.borderLeftColor = profitColor;
+        if (kpiProfitLabel) kpiProfitLabel.style.color = profitColor;
+        const profitMarginSubEl = document.getElementById('profitMarginSub');
+        profitMarginSubEl.style.color = profitColor;
+        profitMarginSubEl.innerText =
+          `${fmtNum(Math.round(sim.profitMargin), 0)}% ROI | ${fmtNum(Math.round(sim.profitPerCraft), 0)} / craft`;
 
         const sfVal = document.getElementById('silverFocusVal');
         const focusRatingSub = document.getElementById('focusRatingSub');
+        const focusRatingDivider = document.getElementById('focusRatingDivider');
+        const kpiFocusCard = document.getElementById('kpiFocusCard');
+        const kpiFocusLabel = document.getElementById('kpiFocusLabel');
         if (useFocus && sim.silverPerFocus !== null) {
-          sfVal.innerText = `${sim.silverPerFocus.toFixed(1)} S/FP`;
+          const isFocusNeg = sim.silverPerFocus < 0;
+          const focusColor = isFocusNeg ? 'var(--danger)' : 'var(--cyan)';
+          sfVal.innerText = `${fmtNum(Math.round(sim.silverPerFocus), 0)} S/FP`;
+          sfVal.style.color = focusColor;
           focusRatingSub.style.display = 'block';
+          focusRatingDivider.style.display = 'block';
+          focusRatingSub.style.color = focusColor;
           focusRatingSub.innerText =
-            `Focus: ${sim.totalFocusCost.toLocaleString()} (${sim.focusPerCraft.toLocaleString()}/craft)`;
+            `Focus: ${fmtNum(Math.round(sim.totalFocusCost), 0)} (${fmtNum(Math.round(sim.focusPerCraft), 0)}/craft)`;
+          if (kpiFocusCard) kpiFocusCard.style.borderLeftColor = focusColor;
+          if (kpiFocusLabel) kpiFocusLabel.style.color = focusColor;
         } else {
           sfVal.innerText = 'Off';
+          sfVal.style.color = 'var(--text-muted)';
           focusRatingSub.style.display = 'none';
+          focusRatingDivider.style.display = 'none';
+          if (kpiFocusCard) kpiFocusCard.style.borderLeftColor = 'var(--border-subtle)';
+          if (kpiFocusLabel) kpiFocusLabel.style.color = 'var(--text-muted)';
         }
 
-        document.getElementById('outputVal').innerText = `${sim.totalCrafts.toLocaleString()} ${selectedItem.name}`;
-        const loParts = [];
-        if (sim.primaryLeftover > 0) loParts.push(`${sim.primaryLeftover} ${pMat.name}`);
-        if (sMat && sim.secondaryLeftover > 0) loParts.push(`${sim.secondaryLeftover} ${sMat.name}`);
-        const loText = loParts.length > 0 ? `Leftover: ${loParts.join(' + ')}` : 'Leftover Mats: 0';
-        document.getElementById('leftoverSub').innerText = loText;
-
-        document.getElementById('breakEvenVal').innerText = `${Math.ceil(sim.breakEvenPrice).toLocaleString()} Silver`;
-        document.getElementById('unitCraftCostVal').innerText = `${Math.round(sim.unitCraftCost).toLocaleString()} Silver`;
+        document.getElementById('breakEvenVal').innerText = `${fmtNum(Math.ceil(sim.breakEvenPrice), 0)} Silver`;
+        document.getElementById('unitCraftCostVal').innerText = `${fmtNum(Math.round(sim.unitCraftCost), 0)} Silver`;
 
         const baseFamePerCraft = jMetrics.famePerCraft;
         const gainedFamePerCraft = Math.round(baseFamePerCraft * (hasPremium ? 1.5 : 1));
         const totalGainedFame = Math.round(gainedFamePerCraft * sim.totalCrafts);
-        document.getElementById('fameTotalVal').innerText = `${totalGainedFame.toLocaleString()} Fame`;
+        document.getElementById('fameTotalVal').innerText = `${fmtNum(totalGainedFame, 0)} Fame`;
         document.getElementById('famePerCraftSub').innerText = `${gainedFamePerCraft.toLocaleString()} / craft`;
-
-        // Station Food Needed KPI Card (hidden when Feed Station is OFF)
-        const stationFoodCard = document.getElementById('stationFoodKpiCard');
-        if (feedStation) {
-          stationFoodCard.style.display = 'flex';
-          const shortFoodName = sfm.food.name.replace(/^T\d+\s+/, '');
-          document.getElementById('stationFoodNeededVal').innerText =
-            `${sfm.foodNeeded.toLocaleString()} ${shortFoodName}`;
-          const totalNutStr = Math.round(sfm.totalNutritionNeeded).toLocaleString();
-          document.getElementById('stationFoodNeededSub').innerText =
-            `${totalNutStr} Nut. · Cost: ${Math.round(sim.stationFeedCost).toLocaleString()} s`;
-        } else {
-          stationFoodCard.style.display = 'none';
-        }
 
         // Quality Roll Chances Card
         const qc = sim.qualityChances;
@@ -3422,7 +3660,7 @@
 
         const qGrid = document.getElementById('qualityChancesGrid');
         qGrid.innerHTML = '';
-        const qShortNames = { 1: 'Q1 Norm', 2: 'Q2 Good', 3: 'Q3 Outst', 4: 'Q4 Excel', 5: 'Q5 Mast' };
+        const qShortNames = { 1: 'Normal', 2: 'Good', 3: 'Outstanding', 4: 'Excellent', 5: 'Masterpiece' };
         qc.tiers.forEach(qt => {
           const expectedCount = sim.totalCrafts * qt.probability;
           const pctStr = qt.percentage >= 10
@@ -3463,6 +3701,9 @@
         }
 
         if (sim.totalLeftoverValue > 0) {
+          const loParts = [];
+          if (sim.primaryLeftover > 0) loParts.push(`${sim.primaryLeftover} ${pMat.name}`);
+          if (sMat && sim.secondaryLeftover > 0) loParts.push(`${sim.secondaryLeftover} ${sMat.name}`);
           document.getElementById('rowLeftoverWrapper').style.display = 'table-row';
           document.getElementById('rowLeftoverLabel').innerText =
             `Leftover Returned Materials Credit (${loParts.join(' + ')})`;

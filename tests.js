@@ -1237,6 +1237,34 @@ assert(
   `Crafts=${shapeSim.totalCrafts}, RareParts=${shapeSim.rarePartsBought}, Cost=${shapeSim.rarePartPurchaseCost}`
 );
 
+// Verify Black Hands removed & exact target crafts compounding
+assert(
+  !C.ITEMS.some(i => i.id === 'black_hands' || i.name === 'Black Hands'),
+  'Removed deprecated Black Hands item from crafting catalog'
+);
+
+const targetSim = C.simulateCrafting({
+  itemId: 'feyscale_robe',
+  tier: 6,
+  enchantment: 1,
+  cityId: 'Fort Sterling',
+  useFocus: true,
+  compound: true,
+  useExactTargetCrafts: true,
+  useJournals: false,
+  quantity: 100,
+  primaryMatPrice: 5000,
+  artifactPrice: 50000,
+  outputPrice: 120000,
+});
+assert(
+  targetSim.totalCrafts === 100 &&
+  targetSim.primaryBought < 100 * 16 &&
+  targetSim.primaryBought - targetSim.primaryLeftover === targetSim.primaryUsed - targetSim.primaryReturned,
+  'Exact target crafts mode buys minimum materials with compounding RRR to craft exact target count (100)',
+  `TotalCrafts=${targetSim.totalCrafts}, PrimaryBought=${targetSim.primaryBought}, Leftover=${targetSim.primaryLeftover}`
+);
+
 console.log('\n=====================================================');
 console.log(`TEST RESULTS: ${passedCount} PASSED, ${failedCount} FAILED`);
 console.log('=====================================================');

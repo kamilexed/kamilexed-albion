@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Albion Online — Saved Crafts</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📋</text></svg>">
-  <script src="albion_crafting_rules.js?v=20261229-1"></script>
+  <script src="albion_crafting_rules.js?v=20261230-2"></script>
   <script src="albion_price_store.js?v=20261120-3"></script>
-  <script src="albion_theme.js?v=20261228-1"></script>
+  <script src="albion_theme.js?v=20261230-11"></script>
   <style>
     :root {
       --bg: #000000;
@@ -719,8 +719,9 @@
           if (ev.key === '-' || ev.key === 'e' || ev.key === 'E' || ev.key === '+') ev.preventDefault();
         });
         el.addEventListener('blur', () => {
+          if (el.value === '') return;
           const v = parseFloat(el.value);
-          if (Number.isNaN(v) || v < minVal) el.value = minVal;
+          if (Number.isNaN(v) || v < 0) el.value = 0;
         });
       }
 
@@ -753,7 +754,8 @@
           hideoutZoneQuality: Number(craft.hideoutZoneQuality) || 6,
           hideoutPowerLevel: Number(craft.hideoutPowerLevel) || 9,
           hideoutBiomeMatch: craft.hideoutBiomeMatch !== false,
-          compound: craft.compound !== false,
+          compound: true,
+          useExactTargetCrafts: craft.useExactTargetCrafts !== false,
           useJournals: Boolean(craft.useJournals),
           quantity: Math.max(1, Number(craft.quantity) || 1),
           mastery: Number(craft.mastery ?? 100),
@@ -969,7 +971,7 @@
             <div class="editor-grid" style="grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));">
               ${[1, 2, 3, 4, 5].map(q => {
                 const names = { 1: 'Q1 Normal', 2: 'Q2 Good', 3: 'Q3 Outst.', 4: 'Q4 Excel.', 5: 'Q5 Mast.' };
-                const colors = { 1: '#e5e7eb', 2: '#60a5fa', 3: '#cbd5e1', 4: '#c084fc', 5: '#fbbf24' };
+                const colors = { 1: '#d4d4d8', 2: '#60a5fa', 3: '#c084fc', 4: '#fb923c', 5: '#facc15' };
                 return `
                   <div class="field-box" style="border-top: 2px solid ${colors[q]};">
                     <div class="field-label"><span style="color: ${colors[q]};">${names[q]}</span></div>

@@ -52,22 +52,6 @@
      */
     const SALADS = [
       { id: 'none', name: 'None (+0 Quality)', itemId: null, bonus: 0, speedPct: 0, defaultPrice: 0 },
-      { id: 'bean_0', name: 'T2.0 Bean Salad (+33 Quality)', itemId: 'T2_MEAL_SALAD', bonus: 33, speedPct: 16, defaultPrice: 900 },
-      { id: 'bean_1', name: 'T2.1 Bean Salad (+49.5 Quality)', itemId: 'T2_MEAL_SALAD@1', bonus: 49.5, speedPct: 24, defaultPrice: 2500 },
-      { id: 'bean_2', name: 'T2.2 Bean Salad (+66 Quality)', itemId: 'T2_MEAL_SALAD@2', bonus: 66, speedPct: 32, defaultPrice: 6500 },
-      { id: 'bean_3', name: 'T2.3 Bean Salad (+82.5 Quality)', itemId: 'T2_MEAL_SALAD@3', bonus: 82.5, speedPct: 40, defaultPrice: 18000 },
-      { id: 'squid_0', name: 'T2.0 Shallowshore Squid Salad (+49.5)', itemId: 'T2_MEAL_SALAD_FISH', bonus: 49.5, speedPct: 24.8, defaultPrice: 12000 },
-      { id: 'squid_1', name: 'T2.1 Shallowshore Squid Salad (+74.25)', itemId: 'T2_MEAL_SALAD_FISH@1', bonus: 74.25, speedPct: 37.1, defaultPrice: 28000 },
-      { id: 'squid_2', name: 'T2.2 Shallowshore Squid Salad (+99)', itemId: 'T2_MEAL_SALAD_FISH@2', bonus: 99, speedPct: 49.5, defaultPrice: 65000 },
-      { id: 'squid_3', name: 'T2.3 Shallowshore Squid Salad (+123.75)', itemId: 'T2_MEAL_SALAD_FISH@3', bonus: 123.75, speedPct: 61.9, defaultPrice: 145000 },
-      { id: 'turnip_0', name: 'T4.0 Turnip Salad (+66 Quality)', itemId: 'T4_MEAL_SALAD', bonus: 66, speedPct: 32, defaultPrice: 2200 },
-      { id: 'turnip_1', name: 'T4.1 Turnip Salad (+82.5 Quality)', itemId: 'T4_MEAL_SALAD@1', bonus: 82.5, speedPct: 40, defaultPrice: 5200 },
-      { id: 'turnip_2', name: 'T4.2 Turnip Salad (+99 Quality)', itemId: 'T4_MEAL_SALAD@2', bonus: 99, speedPct: 48, defaultPrice: 14000 },
-      { id: 'turnip_3', name: 'T4.3 Turnip Salad (+115.5 Quality)', itemId: 'T4_MEAL_SALAD@3', bonus: 115.5, speedPct: 56, defaultPrice: 42000 },
-      { id: 'octopus_0', name: 'T4.0 Midwater Octopus Salad (+99)', itemId: 'T4_MEAL_SALAD_FISH', bonus: 99, speedPct: 49.5, defaultPrice: 24000 },
-      { id: 'octopus_1', name: 'T4.1 Midwater Octopus Salad (+123.75)', itemId: 'T4_MEAL_SALAD_FISH@1', bonus: 123.75, speedPct: 61.9, defaultPrice: 55000 },
-      { id: 'octopus_2', name: 'T4.2 Midwater Octopus Salad (+148.5)', itemId: 'T4_MEAL_SALAD_FISH@2', bonus: 148.5, speedPct: 74.3, defaultPrice: 120000 },
-      { id: 'octopus_3', name: 'T4.3 Midwater Octopus Salad (+173.25)', itemId: 'T4_MEAL_SALAD_FISH@3', bonus: 173.25, speedPct: 86.6, defaultPrice: 240000 },
       { id: 'potato_0', name: 'T6.0 Potato Salad (+99 Quality)', itemId: 'T6_MEAL_SALAD', bonus: 99, speedPct: 48, defaultPrice: 4200 },
       { id: 'potato_1', name: 'T6.1 Potato Salad (+115.5 Quality)', itemId: 'T6_MEAL_SALAD@1', bonus: 115.5, speedPct: 56, defaultPrice: 9500 },
       { id: 'potato_2', name: 'T6.2 Potato Salad (+132 Quality)', itemId: 'T6_MEAL_SALAD@2', bonus: 132, speedPct: 64, defaultPrice: 26000 },
@@ -89,23 +73,13 @@
     };
 
     /**
-     * Common Albion Online foods used to feed crafting stations (base nutrition verified from items.json).
+     * Favorite Albion Online foods used to feed crafting stations (base nutrition verified from items.json).
      */
     const STATION_FOODS = [
       { id: 'T6_MEAL_STEW', itemId: 'T6_MEAL_STEW', name: 'T6 Mutton Stew', tier: 6, nutrition: 272, favoriteFor: 'warrior', defaultPrice: 2800 },
       { id: 'T6_MEAL_SALAD', itemId: 'T6_MEAL_SALAD', name: 'T6 Potato Salad', tier: 6, nutrition: 756, favoriteFor: 'hunter', defaultPrice: 4200 },
       { id: 'T6_MEAL_SANDWICH', itemId: 'T6_MEAL_SANDWICH', name: 'T6 Mutton Sandwich', tier: 6, nutrition: 243, favoriteFor: 'mage', defaultPrice: 2400 },
       { id: 'T4_MEAL_SALAD', itemId: 'T4_MEAL_SALAD', name: 'T4 Turnip Salad', tier: 4, nutrition: 252, favoriteFor: 'toolmaker', defaultPrice: 2200 },
-      { id: 'T1_MEAL_SOUP', itemId: 'T1_MEAL_SOUP', name: 'T1 Carrot Soup', tier: 1, nutrition: 29, favoriteFor: null, defaultPrice: 320 },
-      { id: 'T2_MEAL_SALAD', itemId: 'T2_MEAL_SALAD', name: 'T2 Bean Salad', tier: 2, nutrition: 84, favoriteFor: null, defaultPrice: 900 },
-      { id: 'T3_MEAL_SOUP', itemId: 'T3_MEAL_SOUP', name: 'T3 Wheat Soup', tier: 3, nutrition: 86, favoriteFor: null, defaultPrice: 850 },
-      { id: 'T3_MEAL_PIE', itemId: 'T3_MEAL_PIE', name: 'T3 Chicken Pie', tier: 3, nutrition: 81, favoriteFor: null, defaultPrice: 900 },
-      { id: 'T5_MEAL_SOUP', itemId: 'T5_MEAL_SOUP', name: 'T5 Cabbage Soup', tier: 5, nutrition: 259, favoriteFor: null, defaultPrice: 2400 },
-      { id: 'T5_MEAL_PIE', itemId: 'T5_MEAL_PIE', name: 'T5 Goose Pie', tier: 5, nutrition: 243, favoriteFor: null, defaultPrice: 2300 },
-      { id: 'T7_MEAL_PIE', itemId: 'T7_MEAL_PIE', name: 'T7 Pork Pie', tier: 7, nutrition: 729, favoriteFor: null, defaultPrice: 4500 },
-      { id: 'T7_MEAL_OMELETTE', itemId: 'T7_MEAL_OMELETTE', name: 'T7 Pork Omelette', tier: 7, nutrition: 243, favoriteFor: null, defaultPrice: 2800 },
-      { id: 'T8_MEAL_STEW', itemId: 'T8_MEAL_STEW', name: 'T8 Beef Stew', tier: 8, nutrition: 816, favoriteFor: null, defaultPrice: 5200 },
-      { id: 'T8_MEAL_SANDWICH', itemId: 'T8_MEAL_SANDWICH', name: 'T8 Beef Sandwich', tier: 8, nutrition: 729, favoriteFor: null, defaultPrice: 4800 },
     ];
 
     /**
@@ -454,7 +428,6 @@
         { id: 'claws', name: 'Claws', code: '2H_CLAWPAIR', pMat: 'LEATHER', pQty: 20, sMat: 'METALBAR', sQty: 12 },
         { id: 'bloodletter', name: 'Bloodletter', code: 'MAIN_RAPIER_MORGANA', pMat: 'METALBAR', pQty: 16, sMat: 'LEATHER', sQty: 8, artCode: 'ARTEFACT_MAIN_RAPIER_MORGANA', artName: 'Hardened Debole' },
         { id: 'demonfang', name: 'Demonfang', code: 'MAIN_DAGGER_HELL', pMat: 'METALBAR', pQty: 12, sMat: 'LEATHER', sQty: 12, artCode: 'ARTEFACT_MAIN_DAGGER_HELL', artName: 'Broken Demonic Fang' },
-        { id: 'black_hands', name: 'Black Hands', code: '2H_IRONGAUNTLETS_HELL', pMat: 'LEATHER', pQty: 20, sMat: 'METALBAR', sQty: 12, artCode: 'ARTEFACT_2H_IRONGAUNTLETS_HELL', artName: 'Black Leather' },
         { id: 'deathgivers', name: 'Deathgivers', code: '2H_DUALSICKLE_UNDEAD', pMat: 'METALBAR', pQty: 16, sMat: 'LEATHER', sQty: 16, artCode: 'ARTEFACT_2H_DUALSICKLE_UNDEAD', artName: 'Ghastly Blades' },
         { id: 'bridled_fury', name: 'Bridled Fury', code: '2H_DAGGER_KATAR_AVALON', pMat: 'LEATHER', pQty: 20, sMat: 'METALBAR', sQty: 12, artCode: 'ARTEFACT_2H_DAGGER_KATAR_AVALON', artName: 'Bloodstained Antiquities' },
         { id: 'twin_slayers', name: 'Twin Slayers', code: '2H_DAGGERPAIR_CRYSTAL', pMat: 'METALBAR', pQty: 16, sMat: 'LEATHER', sQty: 16, artCode: 'ARTEFACT_2H_DAGGERPAIR_CRYSTAL', artName: 'Death-Touched Crystal' },
@@ -1103,6 +1076,108 @@
       };
     }
 
+    /**
+     * Finds the exact minimum materials to buy so iterative compounding crafts
+     * produce at least `targetCrafts` finished items.
+     */
+    function simulateTargetCrafts({
+      targetCrafts,
+      primaryQty,
+      secondaryQty,
+      returnRate,
+    }) {
+      const target = Math.max(0, Math.floor(Number(targetCrafts) || 0));
+      if (target === 0) {
+        return {
+          initialCrafts: 0,
+          totalCrafts: 0,
+          primaryBought: 0,
+          primaryUsed: 0,
+          primaryReturned: 0,
+          primaryLeftover: 0,
+          secondaryBought: 0,
+          secondaryUsed: 0,
+          secondaryReturned: 0,
+          secondaryLeftover: 0,
+        };
+      }
+      const pReq = Math.max(0, Number(primaryQty) || 0);
+      const sReq = Math.max(0, Number(secondaryQty) || 0);
+      const rrr = Math.min(Math.max(Number(returnRate) || 0, 0), 0.95);
+
+      const minBoughtFor = (req) => {
+        if (req <= 0) return 0;
+        let lo = req;
+        let hi = target * req;
+        let best = hi;
+        while (lo <= hi) {
+          const mid = Math.floor((lo + hi) / 2);
+          let avail = mid;
+          let crafted = 0;
+          let safety = 0;
+          while (safety < 1000 && avail >= req) {
+            safety++;
+            const wave = Math.floor(avail / req);
+            const used = wave * req;
+            const ret = Math.floor(used * rrr);
+            crafted += wave;
+            avail = avail - used + ret;
+            if (crafted >= target) break;
+          }
+          if (crafted >= target) {
+            best = mid;
+            hi = mid - 1;
+          } else {
+            lo = mid + 1;
+          }
+        }
+        return best;
+      };
+
+      const boughtP = minBoughtFor(pReq);
+      const boughtS = minBoughtFor(sReq);
+
+      let availP = boughtP;
+      let availS = boughtS;
+      let totalCrafts = 0;
+      let primaryUsed = 0;
+      let primaryReturned = 0;
+      let secondaryUsed = 0;
+      let secondaryReturned = 0;
+      let safety = 0;
+      while (safety < 1000 && totalCrafts < target) {
+        safety++;
+        const canP = pReq > 0 ? Math.floor(availP / pReq) : Infinity;
+        const canS = sReq > 0 ? Math.floor(availS / sReq) : Infinity;
+        const craftsThisWave = Math.min(canP, canS, target - totalCrafts);
+        if (craftsThisWave <= 0 || !Number.isFinite(craftsThisWave)) break;
+        const usedP = craftsThisWave * pReq;
+        const usedS = craftsThisWave * sReq;
+        const retP = Math.floor(usedP * rrr);
+        const retS = Math.floor(usedS * rrr);
+        totalCrafts += craftsThisWave;
+        primaryUsed += usedP;
+        primaryReturned += retP;
+        secondaryUsed += usedS;
+        secondaryReturned += retS;
+        availP = availP - usedP + retP;
+        availS = availS - usedS + retS;
+      }
+
+      return {
+        initialCrafts: target,
+        totalCrafts,
+        primaryBought: boughtP,
+        primaryUsed,
+        primaryReturned,
+        primaryLeftover: availP,
+        secondaryBought: boughtS,
+        secondaryUsed,
+        secondaryReturned,
+        secondaryLeftover: availS,
+      };
+    }
+
     // -------------------------------------------------------------------------
     // 3. FULL CRAFTING BATCH SIMULATION
     // -------------------------------------------------------------------------
@@ -1119,6 +1194,7 @@
       hideoutPowerLevel = 9,
       hideoutBiomeMatch = true,
       compound = true,
+      useExactTargetCrafts = false,
       useJournals = true,
       quantity = 10,
       mastery = 100,
@@ -1163,13 +1239,20 @@
         hideoutBiomeMatch,
       });
 
-      const comp = simulateCompoundingMaterials({
-        initialCrafts: quantity,
-        primaryQty: item.primaryQty,
-        secondaryQty: item.secondaryQty,
-        returnRate: rrrObj.rate,
-        compound,
-      });
+      const comp = useExactTargetCrafts
+        ? simulateTargetCrafts({
+            targetCrafts: quantity,
+            primaryQty: item.primaryQty,
+            secondaryQty: item.secondaryQty,
+            returnRate: rrrObj.rate,
+          })
+        : simulateCompoundingMaterials({
+            initialCrafts: quantity,
+            primaryQty: item.primaryQty,
+            secondaryQty: item.secondaryQty,
+            returnRate: rrrObj.rate,
+            compound,
+          });
 
       const totalCrafts = comp.totalCrafts;
 
@@ -1522,6 +1605,7 @@
       getMarketFeeRate,
       getBuyFeeRate,
       simulateCompoundingMaterials,
+      simulateTargetCrafts,
       simulateCrafting,
       fitBatchToCraftingFocus,
       getRenderUrl,

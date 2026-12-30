@@ -7,10 +7,10 @@
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💰</text></svg>">
   <script src="albion_rules.js?v=20261119-1"></script>
   <script src="albion_farming_rules.js?v=20261119-2"></script>
-  <script src="albion_crafting_rules.js?v=20261229-1"></script>
+  <script src="albion_crafting_rules.js?v=20261230-2"></script>
   <script src="albion_api.js?v=20261119-2"></script>
   <script src="albion_price_store.js?v=20261120-3"></script>
-  <script src="albion_theme.js?v=20261228-1"></script>
+  <script src="albion_theme.js?v=20261230-11"></script>
   <style>
     :root {
       --bg: #000000;
@@ -519,6 +519,7 @@
       text-decoration: underline;
     }
     .price-age:disabled { cursor: wait; opacity: 0.6; }
+    .price-age, #fetchVisibleBtn, #citySelect { display: none !important; }
     .age-fresh { color: var(--success); border-color: var(--success); }
     .age-moderate { color: var(--cyan); border-color: var(--cyan); }
     .age-aging { color: var(--warning); border-color: var(--warning); }
@@ -853,6 +854,7 @@
           if (ev.key === '-' || ev.key === 'e' || ev.key === 'E' || ev.key === '+') ev.preventDefault();
         });
         el.addEventListener('blur', () => {
+          if (el.value === '') return;
           const v = parseFloat(el.value);
           if (Number.isNaN(v) || v < 0) el.value = 0;
         });
@@ -1245,7 +1247,7 @@
             });
           });
         } else if (activeTab === 'food') {
-          tableSectionTitle.innerText = 'Crafting Food — Salads (Tier 2 / Tier 4 / Tier 6 · .0–.3)';
+          tableSectionTitle.innerText = 'Crafting Food — Salads (Tier 6 · .0–.3)';
           pricesTableHead.innerHTML = `
             <tr>
               <th>Tier</th>

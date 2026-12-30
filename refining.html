@@ -8,7 +8,7 @@
   <script src="albion_rules.js?v=20261119-1"></script>
   <script src="albion_api.js?v=20261119-1"></script>
   <script src="albion_price_store.js?v=20261120-3"></script>
-  <script src="albion_theme.js?v=20261228-1"></script>
+  <script src="albion_theme.js?v=20261230-11"></script>
   <style>
     :root {
       --bg: #000000;
@@ -617,6 +617,7 @@
       background: var(--surface-hover);
       text-decoration: underline;
     }
+    .price-age, #fetchAllPricesBtn { display: none !important; }
     .age-fresh { color: var(--success); border: 1px solid var(--success); }
     .age-moderate { color: var(--cyan); border: 1px solid var(--cyan); }
     .age-aging { color: var(--warning); border: 1px solid var(--warning); }
@@ -1525,9 +1526,10 @@
           }
         });
         el.addEventListener('blur', () => {
+          if (el.value === '') return;
           const parsed = parseFloat(el.value);
-          if (Number.isNaN(parsed) || parsed < minVal) {
-            el.value = minVal;
+          if (Number.isNaN(parsed) || parsed < 0) {
+            el.value = 0;
           }
         });
       }
