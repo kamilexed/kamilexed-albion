@@ -281,25 +281,34 @@
 
     .kpi-grid {
       display: flex;
-      flex-wrap: nowrap;
+      flex-wrap: wrap;
+      justify-content: center;
       align-items: stretch;
       gap: 8px;
       margin-bottom: 14px;
-      overflow-x: auto;
     }
     .kpi-grid > .kpi-card {
-      flex: 0 0 auto;
-      padding: 8px 12px;
+      flex: 0 1 auto;
+      max-width: 100%;
+      padding: 8px 14px;
       display: flex;
       align-items: center;
+      justify-content: center;
     }
     .kpi-grid > .kpi-card.kpi-materials-card {
-      flex: 1 1 auto;
-      min-width: fit-content;
+      flex: 0 1 auto;
+      max-width: 100%;
     }
     .kpi-grid .sc-recipe-stack img {
-      width: 30px;
-      height: 30px;
+      width: 60px;
+      height: 60px;
+      border-radius: 9px;
+    }
+    .kpi-grid .sc-recipe-qty {
+      font-size: 11px;
+      padding: 2px 5px;
+      right: 3px;
+      bottom: 3px;
     }
     .sc-item-focus-toggle {
       cursor: pointer;
@@ -682,9 +691,9 @@
       </div>
 
       <div class="kpi-card kpi-materials-card" style="border-left-color: var(--text-muted);">
-        <div class="sc-inline-row" style="flex-wrap: nowrap; gap: 8px;">
+        <div class="sc-inline-row" style="flex-wrap: wrap; justify-content: center; gap: 10px;">
           <span class="sc-inline-label" style="color: var(--text-muted);">Total Materials</span>
-          <div id="kpiTotalMaterialsList" class="sc-materials-wrap" style="flex-wrap: nowrap;"></div>
+          <div id="kpiTotalMaterialsList" class="sc-materials-wrap" style="justify-content: center;"></div>
         </div>
       </div>
     </div>
