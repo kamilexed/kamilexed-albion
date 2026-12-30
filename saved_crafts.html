@@ -7,7 +7,7 @@
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📋</text></svg>">
   <script src="albion_crafting_rules.js?v=20261230-2"></script>
   <script src="albion_price_store.js?v=20261120-3"></script>
-  <script src="albion_theme.js?v=20261230-12"></script>
+  <script src="albion_theme.js?v=20261230-13"></script>
   <style>
     :root {
       --bg: #000000;
@@ -306,6 +306,74 @@
       background: var(--border-subtle);
       flex-shrink: 0;
     }
+    .sc-recipe-stack {
+      position: relative;
+      display: inline-flex;
+      flex-shrink: 0;
+    }
+    .sc-recipe-stack img {
+      width: 38px;
+      height: 38px;
+      border-radius: 7px;
+      background: var(--surface-well);
+      border: 1px solid var(--border-subtle);
+      display: block;
+    }
+    .sc-recipe-stack.is-leftover img {
+      border-style: dashed;
+      border-color: var(--success);
+    }
+    .sc-recipe-qty {
+      position: absolute;
+      right: 2px;
+      bottom: 2px;
+      background: rgba(0, 0, 0, 0.86);
+      color: #ffffff;
+      font-size: 9px;
+      font-weight: 800;
+      font-family: monospace;
+      padding: 1px 4px;
+      border-radius: 4px;
+      line-height: 1.15;
+    }
+    .sc-materials-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+    .sc-item-kpi-block {
+      margin-top: 10px;
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      overflow: hidden;
+      background: var(--surface);
+    }
+    .sc-item-recipe-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 8px 12px;
+      background: var(--surface-alt);
+    }
+    .sc-item-recipe-arrow {
+      color: var(--success);
+      font-size: 13px;
+      font-weight: 900;
+      padding: 0 4px;
+    }
+    .sc-item-kpi-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 12px;
+      border-top: 1px solid var(--border-subtle);
+      border-left: 3px solid var(--accent);
+      font-family: monospace;
+    }
     .kpi-card {
       background: var(--surface);
       border: 1.5px solid var(--border);
@@ -541,20 +609,6 @@
             <button id="clearAllBtn" class="btn-action btn-danger" type="button">Clear All</button>
           </div>
         </div>
-
-        <div class="top-island-row">
-          <div class="controls-cluster">
-            <input type="text" id="searchInput" class="search-input" placeholder="Search saved crafts by name, item, city...">
-            <select id="sortSelect" class="pill-select" style="color: var(--gold);">
-              <option value="newest">Sort: Newest First</option>
-              <option value="netProfit">Sort: Net Profit (High → Low)</option>
-              <option value="roi">Sort: ROI %</option>
-              <option value="silverPerFocus">Sort: Silver / Focus</option>
-              <option value="cost">Sort: Production Cost</option>
-            </select>
-          </div>
-          <div id="savedCountLabel" style="font-size: 11px; color: var(--text-muted); font-family: monospace;">0 Saved Crafts</div>
-        </div>
       </header>
     </div>
 
@@ -596,6 +650,13 @@
           <div id="kpiCombinedJournalsVal" class="kpi-val" style="color: var(--purple); font-size: 15px; white-space: nowrap;">0</div>
         </div>
       </div>
+
+      <div class="kpi-card" style="border-left-color: var(--text-muted); grid-column: 1 / -1;">
+        <div class="sc-inline-row" style="flex-wrap: wrap; gap: 10px;">
+          <span class="sc-inline-label" style="color: var(--text-muted);">Total Materials</span>
+          <div id="kpiTotalMaterialsList" class="sc-materials-wrap"></div>
+        </div>
+      </div>
     </div>
 
     <div id="savedCraftsList"></div>
@@ -610,13 +671,9 @@
 
       let savedCrafts = [];
       let expandedIds = new Set();
-      let searchQuery = '';
-      let sortBy = 'newest';
 
       const leftSidebar = document.getElementById('leftSidebar');
       const sidebarToggleBtn = document.getElementById('sidebarToggleBtn');
-      const searchInput = document.getElementById('searchInput');
-      const sortSelect = document.getElementById('sortSelect');
       const expandAllBtn = document.getElementById('expandAllBtn');
       const collapseAllBtn = document.getElementById('collapseAllBtn');
       const clearAllBtn = document.getElementById('clearAllBtn');
@@ -712,10 +769,6 @@
             document.body.classList.toggle('sidebar-expanded', s.sidebarExpanded);
             sidebarToggleBtn.innerText = s.sidebarExpanded ? '✕' : '☰';
           }
-          if (s && s.sortBy) {
-            sortBy = s.sortBy;
-            sortSelect.value = sortBy;
-          }
         } catch (e) {}
       }
 
@@ -723,7 +776,6 @@
         try {
           localStorage.setItem(UI_STATE_KEY, JSON.stringify({
             sidebarExpanded: leftSidebar.classList.contains('expanded'),
-            sortBy,
           }));
         } catch (e) {}
       }
@@ -812,65 +864,110 @@
 
       function updateCraftSummaryDom(cardEl, craft) {
         const { item, effEnch, sim } = simulateSavedCraft(craft);
-        const isProf = sim.netProfit > 0;
+        const isProf = sim.netProfit >= 0;
+        const profitColor = isProf ? 'var(--success)' : 'var(--danger)';
         const sfm = sim.stationFoodMetrics;
         const shortFood = sfm.food.name.replace(/^T\d+\s+/, '');
         const outId = C.getCraftedItemId(item, craft.tier, effEnch);
-
-        const iconEl = cardEl.querySelector('.craft-icon');
-        if (iconEl) iconEl.src = C.getRenderUrl(outId, 1, 64);
-
-        const metaEl = cardEl.querySelector('.craft-meta');
-        if (metaEl) {
-          const locText = craft.cityId === 'Hideout'
-            ? `Hideout (Q${craft.hideoutZoneQuality || 6} · Lvl ${craft.hideoutPowerLevel || 9})`
-            : craft.cityId;
-          metaEl.innerHTML = `${formatTierEnchHtml(craft.tier, effEnch)} ${item.name} · ${locText} · RRR ${sim.rrr.percentage.toFixed(1)}% · ${sim.totalCrafts.toLocaleString()} crafts`;
-        }
-
-        const setPill = (sel, text, cls) => {
-          const el = cardEl.querySelector(sel);
-          if (!el) return;
-          el.innerText = text;
-          if (cls !== undefined) el.className = 'stat-pill-val ' + cls;
-        };
-
-        const baseFamePerCraft = C.calculateJournalMetrics({ item, tier: craft.tier, enchantment: effEnch }).famePerCraft;
-        const gainedFamePerCraft = Math.round(baseFamePerCraft * (craft.hasPremium ? 1.5 : 1));
+        const pId = C.getMaterialItemId(item.primaryMat, craft.tier, effEnch);
+        const sId = item.secondaryMat ? C.getMaterialItemId(item.secondaryMat, craft.tier, effEnch) : null;
+        const artId = item.artifactCode ? C.getArtifactItemId(item, craft.tier) : null;
+        const rareSpec = C.getRarePartSpec(item, craft.tier);
+        const rareId = rareSpec ? rareSpec.itemId : null;
         const jIds = C.getJournalItemIds(item.category, craft.tier);
         const shortJournal = jIds.journalName.replace(/\s+Journal$/, '');
         const journalsWhole = craft.useJournals ? Math.ceil(sim.journalsFilled) : 0;
 
-        setPill('.pill-profit', `${isProf ? '+' : ''}${Math.round(sim.netProfit).toLocaleString()} s`, isProf ? 'text-pos' : 'text-neg');
-        setPill('.pill-roi', `${sim.profitMargin.toFixed(1)}%`, isProf ? 'text-pos' : 'text-neg');
-        setPill('.pill-output', `${sim.totalCrafts.toLocaleString()} ${item.name}`);
-        setPill('.pill-breakeven', `${Math.ceil(sim.breakEvenPrice).toLocaleString()} s`);
-        setPill('.pill-unit-cost', `${Math.round(sim.unitCraftCost).toLocaleString()} s`);
-        setPill('.pill-sfp', craft.useFocus && sim.silverPerFocus !== null ? `${sim.silverPerFocus.toFixed(1)}` : 'Off');
-        setPill('.pill-fame', `${gainedFamePerCraft.toLocaleString()}`);
-        setPill('.pill-food', `${sfm.foodNeeded.toLocaleString()} ${shortFood}`);
-        setPill('.pill-journals', craft.useJournals ? `${journalsWhole.toLocaleString()} ${shortJournal}` : 'Off');
+        const iconEl = cardEl.querySelector('.craft-icon');
+        if (iconEl) iconEl.src = C.getRenderUrl(outId, 1, 64);
+
+        const baseFamePerCraft = C.calculateJournalMetrics({ item, tier: craft.tier, enchantment: effEnch }).famePerCraft;
+        const gainedFamePerCraft = Math.round(baseFamePerCraft * (craft.hasPremium ? 1.5 : 1));
+        const totalGainedFame = Math.round(gainedFamePerCraft * sim.totalCrafts);
+
+        // Render Crafting-style per-item Recipe Bar + Unified Left-Stripe KPI stack
+        const kpiBlock = cardEl.querySelector('.sc-item-kpi-block');
+        if (kpiBlock) {
+          const stackHtml = (id, qty, title, borderColor, isLeftover) => `
+            <span class="sc-recipe-stack${isLeftover ? ' is-leftover' : ''}" title="${title}">
+              <img src="${C.getRenderUrl(id, 1, 48)}" alt="${title}" style="${borderColor ? `border-color:${borderColor};` : ''}">
+              <span class="sc-recipe-qty">${Math.round(qty).toLocaleString('en-US')}x</span>
+            </span>`;
+
+          const inParts = [];
+          if (sim.primaryBought > 0) inParts.push(stackHtml(pId, sim.primaryBought, C.MATERIALS[item.primaryMat].name));
+          if (sId && sim.secondaryBought > 0) inParts.push(stackHtml(sId, sim.secondaryBought, C.MATERIALS[item.secondaryMat].name));
+          if (artId && sim.artifactsBought > 0) inParts.push(stackHtml(artId, sim.artifactsBought, item.artifactName || 'Artifact', 'var(--purple)'));
+          if (rareId && sim.rarePartsBought > 0) inParts.push(stackHtml(rareId, sim.rarePartsBought, rareSpec.name, 'var(--cyan)'));
+          if (craft.useJournals && journalsWhole > 0) inParts.push(stackHtml(jIds.emptyId, journalsWhole, jIds.journalName, 'var(--gold)'));
+          if (craft.feedStation && sfm && sfm.foodNeeded > 0) inParts.push(stackHtml(sfm.food.itemId, sfm.foodNeeded, sfm.food.name, 'var(--gold)'));
+
+          const outParts = [stackHtml(outId, sim.totalCrafts, item.name)];
+          if (sim.primaryLeftover > 0) outParts.push(stackHtml(pId, sim.primaryLeftover, `Leftover ${C.MATERIALS[item.primaryMat].name}`, '', true));
+          if (sId && sim.secondaryLeftover > 0) outParts.push(stackHtml(sId, sim.secondaryLeftover, `Leftover ${C.MATERIALS[item.secondaryMat].name}`, '', true));
+
+          const hasFocusVal = craft.useFocus && sim.silverPerFocus !== null;
+          const focusNeg = hasFocusVal && sim.silverPerFocus < 0;
+          const focusColor = hasFocusVal ? (focusNeg ? 'var(--danger)' : 'var(--cyan)') : 'var(--text-muted)';
+
+          kpiBlock.innerHTML = `
+            <div class="sc-item-recipe-bar">
+              ${inParts.join('')}
+              <span class="sc-item-recipe-arrow">▸</span>
+              ${outParts.join('')}
+            </div>
+            <div class="sc-item-kpi-row" style="border-left-color: ${profitColor};">
+              <span class="sc-inline-label" style="color: ${profitColor};">Profit</span>
+              <div style="display:flex;align-items:center;gap:10px;color:${profitColor};font-weight:800;font-size:14px;">
+                <span>${sim.netProfit > 0 ? '+' : ''}${Math.round(sim.netProfit).toLocaleString('en-US')} Silver</span>
+                <span class="sc-split-divider"></span>
+                <span style="font-size:12px;">${Math.round(sim.profitMargin)}% ROI | ${Math.round(sim.profitPerCraft).toLocaleString('en-US')} / craft</span>
+              </div>
+            </div>
+            <div class="sc-item-kpi-row" style="border-left-color: ${focusColor};">
+              <span class="sc-inline-label" style="color: ${focusColor};">Focus</span>
+              <div style="display:flex;align-items:center;gap:10px;color:${focusColor};font-weight:800;font-size:14px;">
+                <span>${hasFocusVal ? `${Math.round(sim.silverPerFocus).toLocaleString('en-US')} S/FP` : 'Off'}</span>
+                ${hasFocusVal ? `<span class="sc-split-divider"></span><span style="font-size:12px;">Focus: ${Math.round(sim.totalFocusCost).toLocaleString('en-US')} (${Math.round(sim.focusPerCraft).toLocaleString('en-US')}/craft)</span>` : ''}
+              </div>
+            </div>
+            <div class="sc-item-kpi-row" style="border-left-color: var(--purple);">
+              <span class="sc-inline-label" style="color: var(--purple);">Break-Even</span>
+              <span style="color: var(--purple); font-weight: 800; font-size: 14px;">${Math.ceil(sim.breakEvenPrice).toLocaleString('en-US')} Silver</span>
+            </div>
+            <div class="sc-item-kpi-row" style="border-left-color: var(--accent);">
+              <span class="sc-inline-label" style="color: var(--accent);">Crafted Cost / Item</span>
+              <span style="color: var(--accent); font-weight: 800; font-size: 14px;">${Math.round(sim.unitCraftCost).toLocaleString('en-US')} Silver</span>
+            </div>
+            <div class="sc-item-kpi-row" style="border-left-color: #93c5fd;">
+              <span class="sc-inline-label" style="color: #93c5fd;">Fame Gained</span>
+              <div style="display:flex;align-items:center;gap:10px;color:#93c5fd;font-weight:800;font-size:14px;">
+                <span>${totalGainedFame.toLocaleString('en-US')} Fame</span>
+                <span class="sc-split-divider"></span>
+                <span style="font-size:12px;">${gainedFamePerCraft.toLocaleString('en-US')} / craft</span>
+              </div>
+            </div>
+          `;
+        }
 
         // Update mini KPI strip inside editor if open
         const miniProfit = cardEl.querySelector('.mini-profit');
         if (miniProfit) {
-          miniProfit.innerText = `${isProf ? '+' : ''}${Math.round(sim.netProfit).toLocaleString()} Silver`;
+          miniProfit.innerText = `${isProf ? '+' : ''}${Math.round(sim.netProfit).toLocaleString('en-US')} Silver`;
           miniProfit.className = 'stat-pill-val ' + (isProf ? 'text-pos' : 'text-neg');
-          cardEl.querySelector('.mini-cost').innerText = `${Math.round(sim.totalProductionCost).toLocaleString()} s`;
-          cardEl.querySelector('.mini-breakeven').innerText = `${Math.ceil(sim.breakEvenPrice).toLocaleString()} s`;
-          const baseFame = C.calculateJournalMetrics({ item, tier: craft.tier, enchantment: effEnch }).famePerCraft;
-          const gainedFame = Math.round(baseFame * (craft.hasPremium ? 1.5 : 1));
-          cardEl.querySelector('.mini-fame').innerText = `${gainedFame.toLocaleString()} / craft`;
+          cardEl.querySelector('.mini-cost').innerText = `${Math.round(sim.totalProductionCost).toLocaleString('en-US')} s`;
+          cardEl.querySelector('.mini-breakeven').innerText = `${Math.ceil(sim.breakEvenPrice).toLocaleString('en-US')} s`;
+          cardEl.querySelector('.mini-fame').innerText = `${gainedFamePerCraft.toLocaleString('en-US')} / craft`;
           cardEl.querySelector('.mini-station-food').innerText =
-            `${sfm.foodNeeded.toLocaleString()} ${shortFood} (${Math.round(sfm.totalNutritionNeeded).toLocaleString()} Nut.)`;
+            `${sfm.foodNeeded.toLocaleString('en-US')} ${shortFood} (${Math.round(sfm.totalNutritionNeeded).toLocaleString('en-US')} Nut.)`;
           cardEl.querySelector('.mini-journals').innerText = craft.useJournals
-            ? `${journalsWhole.toLocaleString()} (${sim.journalsFilled.toFixed(1)} exact) ${shortJournal}`
+            ? `${journalsWhole.toLocaleString('en-US')} (${sim.journalsFilled.toFixed(1)} exact) ${shortJournal}`
             : 'Journals Off';
           cardEl.querySelector('.mini-station-fee').innerText =
-            `${Math.round(sim.totalStationFee).toLocaleString()} s fee${craft.feedStation ? ` + ${Math.round(sim.stationFeedCost).toLocaleString()} s food` : ''}`;
+            `${Math.round(sim.totalStationFee).toLocaleString('en-US')} s fee${craft.feedStation ? ` + ${Math.round(sim.stationFeedCost).toLocaleString('en-US')} s food` : ''}`;
           const evBadge = cardEl.querySelector('.mini-ev-sell');
           if (evBadge) {
-            evBadge.innerText = `Expected Avg Sell: ${Math.round(sim.expectedUnitSellPrice).toLocaleString()} s/item`;
+            evBadge.innerText = `Expected Avg Sell: ${Math.round(sim.expectedUnitSellPrice).toLocaleString('en-US')} s/item`;
           }
         }
         updateGlobalKpis();
@@ -885,31 +982,52 @@
         let totalNutrition = 0;
         const foodByName = new Map();
         let totalJournalsWhole = 0;
-        let totalJournalsExact = 0;
         const journalsByType = new Map();
+        const materialsMap = new Map(); // itemId -> { qty, label, borderColor }
+
+        const addMat = (itemId, qty, label, borderColor = '') => {
+          if (!itemId || !qty || qty <= 0) return;
+          const prev = materialsMap.get(itemId);
+          if (prev) prev.qty += qty;
+          else materialsMap.set(itemId, { itemId, qty, label, borderColor });
+        };
 
         filtered.forEach(entry => {
-          totalProfit += entry.sim.netProfit;
-          totalCost += entry.sim.totalProductionCost;
-          totalFocus += entry.sim.totalFocusCost;
-          const sfm = entry.sim.stationFoodMetrics;
+          const { craft, item, effEnch, sim } = entry;
+          totalProfit += sim.netProfit;
+          totalCost += sim.totalProductionCost;
+          totalFocus += sim.totalFocusCost;
+
+          const pId = C.getMaterialItemId(item.primaryMat, craft.tier, effEnch);
+          addMat(pId, sim.primaryBought, `T${craft.tier}.${effEnch} ${C.MATERIALS[item.primaryMat].name}`);
+          if (item.secondaryMat && sim.secondaryBought > 0) {
+            const sId = C.getMaterialItemId(item.secondaryMat, craft.tier, effEnch);
+            addMat(sId, sim.secondaryBought, `T${craft.tier}.${effEnch} ${C.MATERIALS[item.secondaryMat].name}`);
+          }
+          if (item.artifactCode && sim.artifactsBought > 0) {
+            const artId = C.getArtifactItemId(item, craft.tier);
+            addMat(artId, sim.artifactsBought, `T${craft.tier} ${item.artifactName || 'Artifact'}`, 'var(--purple)');
+          }
+          const rareSpec = C.getRarePartSpec(item, craft.tier);
+          if (rareSpec && sim.rarePartsBought > 0) {
+            addMat(rareSpec.itemId, sim.rarePartsBought, rareSpec.name, 'var(--cyan)');
+          }
+
+          const sfm = sim.stationFoodMetrics;
           if (sfm) {
             totalFoodCount += sfm.foodNeeded;
             totalNutrition += sfm.totalNutritionNeeded;
             const shortName = sfm.food.name.replace(/^T\d+\s+/, '');
             foodByName.set(shortName, (foodByName.get(shortName) || 0) + sfm.foodNeeded);
           }
-          if (entry.craft.useJournals && entry.sim.journalsFilled > 0) {
-            const jWhole = Math.ceil(entry.sim.journalsFilled);
+          if (craft.useJournals && sim.journalsFilled > 0) {
+            const jWhole = Math.ceil(sim.journalsFilled);
             totalJournalsWhole += jWhole;
-            totalJournalsExact += entry.sim.journalsFilled;
-            const jIds = C.getJournalItemIds(entry.item.category, entry.craft.tier);
+            const jIds = C.getJournalItemIds(item.category, craft.tier);
             const jLabel = jIds.journalName.replace(/\s+Journal$/, '');
             journalsByType.set(jLabel, (journalsByType.get(jLabel) || 0) + jWhole);
           }
         });
-
-        document.getElementById('savedCountLabel').innerText = `${filtered.length} of ${savedCrafts.length} Saved Crafts`;
 
         const isProf = totalProfit >= 0;
         const profitColor = isProf ? 'var(--success)' : 'var(--danger)';
@@ -939,26 +1057,24 @@
         journalsValEl.innerText = `${totalJournalsWhole.toLocaleString('en-US')}`;
         const jParts = Array.from(journalsByType.entries()).map(([name, cnt]) => `${cnt.toLocaleString('en-US')} ${name}`);
         journalsValEl.title = jParts.length > 0 ? jParts.join(' · ') : '';
+
+        const matListEl = document.getElementById('kpiTotalMaterialsList');
+        if (matListEl) {
+          if (materialsMap.size === 0) {
+            matListEl.innerHTML = '<span style="font-size:11px;color:var(--text-muted);">None</span>';
+          } else {
+            matListEl.innerHTML = Array.from(materialsMap.values()).map(m => `
+              <span class="sc-recipe-stack" title="${m.label} (${Math.round(m.qty).toLocaleString('en-US')}x)">
+                <img src="${C.getRenderUrl(m.itemId, 1, 48)}" alt="${m.label}" style="${m.borderColor ? `border-color:${m.borderColor};` : ''}">
+                <span class="sc-recipe-qty">${Math.round(m.qty).toLocaleString('en-US')}x</span>
+              </span>
+            `).join('');
+          }
+        }
       }
 
       function getFilteredSortedCrafts() {
-        const q = searchQuery.trim().toLowerCase();
-        const evaluated = savedCrafts
-          .map(craft => ({ craft, ...simulateSavedCraft(craft) }))
-          .filter(({ craft, item }) => {
-            if (!q) return true;
-            return [craft.name, item.name, craft.cityId, `T${craft.tier}.${craft.enchant}`]
-              .some(f => String(f || '').toLowerCase().includes(q));
-          });
-
-        evaluated.sort((a, b) => {
-          if (sortBy === 'netProfit') return b.sim.netProfit - a.sim.netProfit;
-          if (sortBy === 'roi') return b.sim.profitMargin - a.sim.profitMargin;
-          if (sortBy === 'silverPerFocus') return (b.sim.silverPerFocus ?? -1e12) - (a.sim.silverPerFocus ?? -1e12);
-          if (sortBy === 'cost') return b.sim.totalProductionCost - a.sim.totalProductionCost;
-          return new Date(b.craft.savedAt || 0) - new Date(a.craft.savedAt || 0);
-        });
-        return evaluated;
+        return savedCrafts.map(craft => ({ craft, ...simulateSavedCraft(craft) }));
       }
 
       function buildEditor(cardEl, craft) {
@@ -1307,59 +1423,21 @@
 
           const header = document.createElement('div');
           header.className = 'craft-summary-bar';
+          header.style.flexDirection = 'column';
+          header.style.alignItems = 'stretch';
           header.innerHTML = `
-            <div class="craft-identity">
-              <img class="craft-icon" src="" alt="Item">
-              <div>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+              <div class="craft-identity">
+                <img class="craft-icon" src="" alt="Item">
                 <input type="text" class="craft-name-input" value="${String(craft.name || '').replace(/"/g, '&quot;')}" title="Click to rename saved craft">
-                <div class="craft-meta"></div>
+              </div>
+              <div class="controls-cluster">
+                <button type="button" class="btn-action btn-secondary btn-toggle-edit">${isExpanded ? '▲ Hide Editor' : '✎ Edit'}</button>
+                <button type="button" class="btn-action btn-secondary btn-dup-craft" title="Duplicate this saved craft">⧉</button>
+                <button type="button" class="btn-action btn-danger btn-del-craft" title="Delete saved craft">✕</button>
               </div>
             </div>
-
-            <div class="craft-pills">
-              <div class="stat-pill">
-                <div class="stat-pill-label">Net Profit</div>
-                <div class="stat-pill-val pill-profit">+0 s</div>
-              </div>
-              <div class="stat-pill">
-                <div class="stat-pill-label">ROI</div>
-                <div class="stat-pill-val pill-roi">0.0%</div>
-              </div>
-              <div class="stat-pill">
-                <div class="stat-pill-label">Total Output</div>
-                <div class="stat-pill-val pill-output" style="color: var(--gold);">0</div>
-              </div>
-              <div class="stat-pill">
-                <div class="stat-pill-label">Break-Even</div>
-                <div class="stat-pill-val pill-breakeven" style="color: var(--purple);">0 s</div>
-              </div>
-              <div class="stat-pill">
-                <div class="stat-pill-label">Cost / Unit</div>
-                <div class="stat-pill-val pill-unit-cost" style="color: var(--accent);">0 s</div>
-              </div>
-              <div class="stat-pill">
-                <div class="stat-pill-label">Silver / FP</div>
-                <div class="stat-pill-val pill-sfp" style="color: var(--cyan);">Off</div>
-              </div>
-              <div class="stat-pill">
-                <div class="stat-pill-label">Fame / Craft</div>
-                <div class="stat-pill-val pill-fame" style="color: #93c5fd;">0</div>
-              </div>
-              <div class="stat-pill">
-                <div class="stat-pill-label">Station Food</div>
-                <div class="stat-pill-val pill-food" style="color: var(--gold);">0</div>
-              </div>
-              <div class="stat-pill">
-                <div class="stat-pill-label">Journals Needed</div>
-                <div class="stat-pill-val pill-journals" style="color: var(--gold);">0</div>
-              </div>
-            </div>
-
-            <div class="controls-cluster">
-              <button type="button" class="btn-action btn-secondary btn-toggle-edit">${isExpanded ? '▲ Hide Editor' : '✎ Edit'}</button>
-              <button type="button" class="btn-action btn-secondary btn-dup-craft" title="Duplicate this saved craft">⧉</button>
-              <button type="button" class="btn-action btn-danger btn-del-craft" title="Delete saved craft">✕</button>
-            </div>
+            <div class="sc-item-kpi-block"></div>
           `;
 
           const nameInput = header.querySelector('.craft-name-input');
@@ -1401,8 +1479,6 @@
         });
       }
 
-      searchInput.oninput = (e) => { searchQuery = e.target.value; render(); };
-      sortSelect.onchange = (e) => { sortBy = e.target.value; saveUi(); render(); };
       expandAllBtn.onclick = () => { savedCrafts.forEach(c => expandedIds.add(c.id)); render(); };
       collapseAllBtn.onclick = () => { expandedIds.clear(); render(); };
       clearAllBtn.onclick = () => {

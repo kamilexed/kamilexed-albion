@@ -1136,7 +1136,25 @@
         backdrop-filter: blur(8px);
         -webkit-backdrop-filter: blur(8px);
       }
-      html[data-theme-fx]:not([data-theme-fx=""]) .btn-action { color: #09090b; }
+      html[data-theme-fx]:not([data-theme-fx=""]) .btn-action:not(.btn-secondary):not(.btn-danger) { color: #09090b; }
+      .btn-action.btn-secondary {
+        background: var(--surface-well) !important;
+        color: var(--text) !important;
+        border: 1px solid var(--border-subtle) !important;
+      }
+      .btn-action.btn-secondary:hover {
+        background: var(--surface-hover) !important;
+        border-color: var(--accent) !important;
+      }
+      .btn-action.btn-danger {
+        background: var(--surface-well) !important;
+        color: var(--danger) !important;
+        border: 1px solid rgba(239, 68, 68, 0.35) !important;
+      }
+      .btn-action.btn-danger:hover {
+        background: rgba(239, 68, 68, 0.14) !important;
+        border-color: var(--danger) !important;
+      }
 
       /* Theme Selector Modal with Live Animated Preview */
       .theme-picker-backdrop {
